@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { readJsonBody, sameOriginError } from "@/lib/http";
 
 type CartStatusRequest = {
   cartId?: string;
@@ -9,6 +10,9 @@ type CartStatusRequest = {
 };
 
 export async function POST(request: Request) {
+  const originError = sameOriginError(request);
+  if (originError) return originError;
+
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
 
@@ -16,12 +20,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sesi login sudah berakhir." }, { status: 401 });
   }
 
-  let body: CartStatusRequest;
-  try {
-    body = await request.json() as CartStatusRequest;
-  } catch {
-    return NextResponse.json({ error: "Request tidak valid." }, { status: 400 });
-  }
+  const parsedBody = await readJsonBody<CartStatusRequest>(request);
+  if (!parsedBody.ok) return parsedBody.response;
+  const body = parsedBody.body;
 
   if (!body.cartId || !body.status) {
     return NextResponse.json({ error: "Cart dan status wajib dipilih." }, { status: 400 });

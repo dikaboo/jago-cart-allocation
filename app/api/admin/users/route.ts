@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { canManageAdminRole } from "@/app/lib/admin-permissions";
+import { optionalTrimmedString, readJsonBody, sameOriginError } from "@/lib/http";
 
 type CreateUserRequest = {
   email?: string;
+  talentaId?: string;
   employeeId?: string;
   name?: string;
   role?: "REGULAR" | "DAILY" | "ADMIN";
@@ -11,6 +14,9 @@ type CreateUserRequest = {
 };
 
 export async function POST(request: Request) {
+  const originError = sameOriginError(request);
+  if (originError) return originError;
+
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
 
@@ -28,24 +34,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Hanya Admin aktif yang bisa menambah user." }, { status: 403 });
   }
 
-  let body: CreateUserRequest;
-  try {
-    body = await request.json() as CreateUserRequest;
-  } catch {
-    return NextResponse.json({ error: "Request tidak valid." }, { status: 400 });
+  const parsedBody = await readJsonBody<CreateUserRequest>(request);
+  if (!parsedBody.ok) return parsedBody.response;
+  const body = parsedBody.body;
+
+  const employeeIdValue = optionalTrimmedString(body.employeeId, 100);
+  const emailValue = optionalTrimmedString(body.email, 254);
+  const talentaIdValue = optionalTrimmedString(body.talentaId, 100);
+  const name = optionalTrimmedString(body.name, 120);
+  const password = typeof body.password === "string" ? body.password : "";
+  if (employeeIdValue === null || emailValue === null || talentaIdValue === null || name === null || (body.password !== undefined && typeof body.password !== "string")) {
+    return NextResponse.json({ error: "Format data user tidak valid." }, { status: 400 });
   }
 
-  const employeeId = body.employeeId?.trim() || null;
-  const email = body.email?.trim().toLowerCase() || (employeeId ? `${employeeId.toLowerCase()}@jago.local` : "");
-  const name = body.name?.trim();
+  const employeeId = employeeIdValue || null;
+  const email = emailValue.toLowerCase() || (employeeId ? `${employeeId.toLowerCase()}@jago.local` : "");
+  const talentaId = talentaIdValue.toUpperCase();
   const role = body.role;
-  const password = body.password ?? "";
 
-  if (!email || !name || !role || !password) {
-    return NextResponse.json({ error: "Semua field wajib diisi." }, { status: 400 });
+  if (!email || !name || !role || !password || !talentaId) {
+    return NextResponse.json({ error: "Email, nama, Talenta ID, role, dan password wajib diisi." }, { status: 400 });
   }
 
-  if (!email.includes("@")) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return NextResponse.json({ error: "Email tidak valid." }, { status: 400 });
   }
 
@@ -53,8 +64,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Password minimal 8 karakter." }, { status: 400 });
   }
 
+  if (talentaId.length > 100 || !/^[A-Z0-9][A-Z0-9._/-]*$/.test(talentaId)) {
+    return NextResponse.json({ error: "Format Talenta ID tidak valid." }, { status: 400 });
+  }
+
   if (!["REGULAR", "DAILY", "ADMIN"].includes(role)) {
     return NextResponse.json({ error: "Role tidak valid." }, { status: 400 });
+  }
+
+  if (role === "ADMIN" && !canManageAdminRole(authData.user.email)) {
+    return NextResponse.json({ error: "Hanya Dev/Ops yang boleh membuat role Admin." }, { status: 403 });
   }
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -72,6 +91,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Employee ID tersebut sudah terdaftar." }, { status: 409 });
   }
 
+  const { data: existingTalenta } = await admin
+    .from("users")
+    .select("id, name")
+    .ilike("talenta_id", talentaId)
+    .maybeSingle();
+  if (existingTalenta) {
+    return NextResponse.json({ error: `Talenta ID sudah terdaftar untuk ${existingTalenta.name}.` }, { status: 409 });
+  }
+
   const { data: createdAuth, error: authError } = await admin.auth.admin.createUser({
     email,
     password,
@@ -79,7 +107,8 @@ export async function POST(request: Request) {
   });
 
   if (authError || !createdAuth.user) {
-    return NextResponse.json({ error: authError?.message ?? "Akun login gagal dibuat." }, { status: 400 });
+    console.error("Admin auth user creation failed", authError?.message);
+    return NextResponse.json({ error: "Akun login gagal dibuat. Periksa data lalu coba lagi." }, { status: 400 });
   }
 
   const { data: createdProfile, error: profileError } = await admin
@@ -87,6 +116,7 @@ export async function POST(request: Request) {
     .insert({
       employee_id: employeeId,
       email,
+      talenta_id: talentaId,
       name,
       role,
       status: "ACTIVE",
@@ -107,6 +137,7 @@ export async function POST(request: Request) {
     entity_id: createdProfile.id,
     new_value: {
       employee_id: employeeId,
+      talenta_id: talentaId,
       name,
       role,
       status: "ACTIVE",
@@ -114,5 +145,5 @@ export async function POST(request: Request) {
     metadata: { source: "admin_dashboard" },
   });
 
-  return NextResponse.json({ user: createdProfile }, { status: 201 });
+  return NextResponse.json({ user: createdProfile }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }

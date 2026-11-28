@@ -1,24 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const publicDuringMaintenance = new Set(["/maintenance", "/login"]);
+const publicDuringMaintenance = new Set(["/maintenance", "/login", "/forgot-password", "/reset-password", "/auth/confirm"]);
 
-export async function middleware(request: NextRequest) {
-  if (process.env.MAINTENANCE_MODE !== "true") {
-    return NextResponse.next();
-  }
-
+export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  if (pathname === "/login" && request.nextUrl.searchParams.get("maintenance") !== "1") {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.searchParams.set("maintenance", "1");
-    return NextResponse.redirect(loginUrl);
-  }
-
-  if (publicDuringMaintenance.has(pathname)) {
-    return NextResponse.next();
-  }
-
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -38,6 +24,34 @@ export async function middleware(request: NextRequest) {
   );
 
   const { data: authData } = await supabase.auth.getUser();
+
+  // Always call getUser(), including outside maintenance mode, so Supabase
+  // can refresh the SSR session cookie before the request continues.
+  if (process.env.MAINTENANCE_MODE !== "true") {
+    // Remove the notice flag from old/bookmarked maintenance login URLs after
+    // maintenance has been disabled.
+    if (pathname === "/login" && request.nextUrl.searchParams.get("maintenance") === "1") {
+      const cleanLoginUrl = request.nextUrl.clone();
+      cleanLoginUrl.searchParams.delete("maintenance");
+      const redirectResponse = NextResponse.redirect(cleanLoginUrl);
+      response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+      return redirectResponse;
+    }
+    return response;
+  }
+
+  if (pathname === "/login" && request.nextUrl.searchParams.get("maintenance") !== "1") {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.searchParams.set("maintenance", "1");
+    const redirectResponse = NextResponse.redirect(loginUrl);
+    response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+    return redirectResponse;
+  }
+
+  if (publicDuringMaintenance.has(pathname)) {
+    return response;
+  }
+
   const allowedEmails = (process.env.MAINTENANCE_ALLOWED_EMAILS ?? "")
     .split(",")
     .map((email) => email.trim().toLowerCase())

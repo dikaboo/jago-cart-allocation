@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { readJsonBody, sameOriginError } from "@/lib/http";
 
 type CycleAction = "OPEN_REGULAR_NOW" | "OPEN_DAILY_NOW" | "CLOSE_NOW" | "RESTORE_NORMAL" | "RESET_NOW" | "SET_CUSTOM_WINDOW";
 
 export async function POST(request: Request) {
+  const originError = sameOriginError(request);
+  if (originError) return originError;
+
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
 
@@ -11,7 +15,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sesi login sudah berakhir." }, { status: 401 });
   }
 
-  let body: {
+  type CycleRequest = {
     cycleId?: string;
     action?: CycleAction;
     regularStart?: string;
@@ -19,11 +23,9 @@ export async function POST(request: Request) {
     dailyStart?: string;
     dailyEnd?: string;
   };
-  try {
-    body = await request.json() as typeof body;
-  } catch {
-    return NextResponse.json({ error: "Request tidak valid." }, { status: 400 });
-  }
+  const parsedBody = await readJsonBody<CycleRequest>(request);
+  if (!parsedBody.ok) return parsedBody.response;
+  const body = parsedBody.body;
 
   if (!body.cycleId || !body.action) {
     return NextResponse.json({ error: "Cycle dan action wajib dipilih." }, { status: 400 });

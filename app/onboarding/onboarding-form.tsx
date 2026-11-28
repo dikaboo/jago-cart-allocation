@@ -3,9 +3,10 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function OnboardingForm({ name, email }: { name: string; email: string }) {
+export function OnboardingForm({ name, email, initialTalentaId = "" }: { name: string; email: string; initialTalentaId?: string }) {
   const router = useRouter();
   const [role, setRole] = useState<"REGULAR" | "DAILY">("REGULAR");
+  const [talentaId, setTalentaId] = useState(initialTalentaId);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -18,7 +19,7 @@ export function OnboardingForm({ name, email }: { name: string; email: string })
       const response = await fetch("/api/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role }),
+        body: JSON.stringify({ role, talentaId }),
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) {
@@ -37,10 +38,21 @@ export function OnboardingForm({ name, email }: { name: string; email: string })
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <p className="eyebrow">AKUN BERHASIL DIVERIFIKASI</p>
-        <h1>Lengkapi akun</h1>
+        <p className="eyebrow">VERIFIKASI EMAIL BERHASIL</p>
+        <h1>Lengkapi pendaftaran</h1>
         <p className="muted"><strong>{name}</strong><br />{email}</p>
         <form onSubmit={handleSubmit} className="auth-form">
+          <label>
+            Talenta ID
+            <input
+              value={talentaId}
+              onChange={(event) => setTalentaId(event.target.value.toUpperCase())}
+              placeholder="Contoh: JB-005-2025 atau JKMG-008-2025"
+              autoComplete="off"
+              maxLength={100}
+              required
+            />
+          </label>
           <label>
             Pilih role
             <select value={role} onChange={(event) => setRole(event.target.value as typeof role)}>
@@ -48,8 +60,9 @@ export function OnboardingForm({ name, email }: { name: string; email: string })
               <option value="DAILY">DAILY</option>
             </select>
           </label>
+          <p className="auth-note">Talenta ID dari formulir daftar sudah terisi. Admin akan mencocokkan nama dan ID sebelum akun diaktifkan.</p>
           {error ? <p className="form-error">{error}</p> : null}
-          <button type="submit" disabled={loading}>{loading ? "Menyimpan..." : "Lanjut ke pilih cart"}</button>
+          <button type="submit" disabled={loading || !talentaId.trim()}>{loading ? "Mengirim pendaftaran..." : "Kirim untuk verifikasi"}</button>
         </form>
       </section>
     </main>

@@ -3,13 +3,19 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AllocationBoard } from "@/app/components/allocation-board";
 import { AdminCartControls } from "@/app/components/admin-cart-controls";
+import { AdminReplacementControls } from "@/app/components/admin-replacement-controls";
+import { AdminAllocationReassign } from "@/app/components/admin-allocation-reassign";
+import { AdminManualAssignment } from "@/app/components/admin-manual-assignment";
 import { LogoutButton } from "@/app/components/logout-button";
 import { AdminCycleControls } from "@/app/components/admin-cycle-controls";
 import { WindowTimestamp } from "@/app/components/window-timestamp";
 import { RealtimeRefresh } from "@/app/components/realtime-refresh";
 import { AdminAllocationHistory } from "@/app/components/admin-allocation-history";
+import { AdminUserForm } from "@/app/components/admin-user-form";
 import { AdminUserList } from "@/app/components/admin-user-list";
-import { formatAllocationDate, getAllocationPhase, type AllocationRow, type CartRow, type CycleRow, type UserRow } from "@/app/lib/allocation";
+import { AdminTalentaMapping } from "@/app/components/admin-talenta-mapping";
+import { canManageAdminRole } from "@/app/lib/admin-permissions";
+import { formatAllocationDate, getAllocationPhase, type AllocationRow, type CartRow, type CycleRow, type ReplacementSession, type UserRow } from "@/app/lib/allocation";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -17,60 +23,134 @@ export default async function Home() {
 
   if (!authData.user) redirect("/login");
 
-  const { data: profile, error: profileError } = await supabase
-    .from("users")
-    .select("id, employee_id, email, name, role, status")
-    .eq("auth_user_id", authData.user.id)
-    .maybeSingle();
+  const cycleSelect = "id, allocation_date, status, regular_start, regular_end, daily_start, daily_end, finalization_time";
+  const [profileResult, cycleResult] = await Promise.all([
+    supabase
+      .from("users")
+      .select("id, employee_id, talenta_id, email, name, role, status")
+      .eq("auth_user_id", authData.user.id)
+      .maybeSingle(),
+    // Normal dashboard loads are read-only. The rollover RPC is only used as
+    // a repair/fallback when the cron has not created an active cycle yet.
+    supabase
+      .from("allocation_cycles")
+      .select(cycleSelect)
+      .neq("status", "FINAL")
+      .gt("finalization_time", new Date().toISOString())
+      .order("allocation_date", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  const { data: profile, error: profileError } = profileResult;
 
   if (profileError) {
     return <DatabaseError message={profileError.message} />;
   }
 
   if (!profile) redirect("/onboarding");
+  if (profile.status === "PENDING") {
+    return (
+      <main className="auth-shell">
+        <section className="auth-card">
+          <p className="eyebrow">PENDAFTARAN DITERIMA</p>
+          <h1>Menunggu verifikasi Admin</h1>
+          <p className="muted">Talenta ID dan nama kamu sedang dicocokkan. Akun bisa digunakan untuk allocation setelah Admin menyetujui pendaftaran.</p>
+          <LogoutButton />
+        </section>
+      </main>
+    );
+  }
   if (profile.status !== "ACTIVE") {
     await supabase.auth.signOut();
     redirect("/login?error=inactive");
   }
 
-  const { data: cycleId, error: cycleSetupError } = await supabase.rpc("ensure_next_allocation_cycle");
-  if (cycleSetupError) {
-    return <DatabaseError message={cycleSetupError.message} />;
+  const user = profile as UserRow;
+
+  let cycleRow = (cycleResult.data ?? null) as CycleRow | null;
+
+  if (cycleResult.error) {
+    return <DatabaseError message={cycleResult.error.message} />;
   }
 
-  const [{ data: carts, error: cartsError }, { data: cycle, error: cycleError }] = await Promise.all([
+  if (!cycleRow) {
+    const { data: cycleId, error: cycleSetupError } = await supabase.rpc("ensure_next_allocation_cycle");
+    if (cycleSetupError) {
+      return <DatabaseError message={cycleSetupError.message} />;
+    }
+
+    const { data: repairedCycle, error: repairedCycleError } = await supabase
+      .from("allocation_cycles")
+      .select(cycleSelect)
+      .eq("id", cycleId)
+      .maybeSingle();
+
+    if (repairedCycleError) {
+      return <DatabaseError message={repairedCycleError.message} />;
+    }
+
+    cycleRow = (repairedCycle ?? null) as CycleRow | null;
+  }
+
+  const [{ data: carts, error: cartsError }, { data: allocationsData, error: allocationsError }, { data: usersData, error: usersError }, { data: replacementSessionsData, error: replacementSessionsError }, { data: replacementWindowData, error: replacementWindowError }] = await Promise.all([
     supabase.from("carts").select("id, cart_number, status").order("cart_number"),
-    supabase.from("allocation_cycles").select("id, allocation_date, status, regular_start, regular_end, daily_start, daily_end, finalization_time").eq("id", cycleId).maybeSingle(),
+    cycleRow
+      ? user.role === "ADMIN"
+        ? supabase
+          .from("allocations")
+          .select("id, cart_id, user_id, allocation_type, status")
+          .eq("allocation_cycle_id", cycleRow.id)
+          .in("status", ["ALLOCATED", "FINAL"])
+          .is("affected_at", null)
+        : supabase.from("allocation_monitoring").select("cart_id, user_id, user_name, allocation_type, status").eq("allocation_cycle_id", cycleRow.id)
+      : Promise.resolve({ data: [], error: null }),
+    user.role === "ADMIN"
+      ? supabase.from("users").select("id, employee_id, talenta_id, email, name, role, status")
+      : Promise.resolve({ data: [user], error: null }),
+    cycleRow
+      ? supabase.from("replacement_sessions").select("id, user_id, source_cart_id, status, reason, replacement_start, replacement_end").eq("allocation_cycle_id", cycleRow.id).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    cycleRow
+      ? supabase.from("replacement_window_status").select("is_active").eq("allocation_cycle_id", cycleRow.id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
-  if (cartsError || cycleError) {
-    return <DatabaseError message={cartsError?.message ?? cycleError?.message ?? "Supabase query failed"} />;
+  if (cartsError || allocationsError || usersError || replacementSessionsError || replacementWindowError) {
+    return <DatabaseError message={cartsError?.message ?? allocationsError?.message ?? usersError?.message ?? replacementSessionsError?.message ?? replacementWindowError?.message ?? "Supabase query failed"} />;
   }
 
   const cartRows = (carts ?? []) as CartRow[];
-  const user = profile as UserRow;
-  const cycleRow = cycle as CycleRow | null;
-  const allocationQuery = cycleRow
-    ? supabase.from("allocation_monitoring").select("cart_id, user_id, employee_id, user_email, user_name, allocation_type, status").eq("allocation_cycle_id", cycleRow.id)
-    : Promise.resolve({ data: [], error: null });
-  const usersQuery = user.role === "ADMIN"
-    ? supabase.from("users").select("id, employee_id, email, name, role, status")
-    : Promise.resolve({ data: [user], error: null });
-  // History is loaded lazily by the admin panel so the dashboard's critical
-  // path only fetches data needed for the current allocation screen.
-  const [allocationResult, usersResult] = await Promise.all([allocationQuery, usersQuery]);
-
-  if (allocationResult.error || usersResult.error) {
-    return <DatabaseError message={allocationResult.error?.message ?? usersResult.error?.message ?? "Supabase query failed"} />;
-  }
-
-  const allocations = (allocationResult.data ?? []) as AllocationRow[];
-  const users = (usersResult.data ?? []) as UserRow[];
+  const users = (usersData ?? []) as UserRow[];
+  const usersById = new Map(users.map((candidate) => [candidate.id, candidate]));
+  type RawAllocationRow = Omit<AllocationRow, "id" | "user_name" | "user_email" | "employee_id"> & {
+    id?: string;
+    employee_id?: string | null;
+    user_email?: string | null;
+    user_name?: string;
+  };
+  const rawAllocations = (allocationsData ?? []) as RawAllocationRow[];
+  const allocations = rawAllocations.map((allocation) => {
+    const owner = usersById.get(allocation.user_id);
+    return {
+      ...allocation,
+      id: allocation.id ?? `${cycleRow?.id ?? "cycle"}-${allocation.cart_id}-${allocation.user_id}`,
+      employee_id: allocation.employee_id ?? owner?.employee_id ?? undefined,
+      user_email: allocation.user_email ?? owner?.email ?? undefined,
+      user_name: allocation.user_name ?? owner?.name,
+    };
+  }) as AllocationRow[];
+  const replacementSessions = (replacementSessionsData ?? []) as ReplacementSession[];
+  const replacementSession = replacementSessions.find((session) => session.user_id === user.id && session.status === "OPEN") ?? null;
+  const replacementWindowActive = Boolean(replacementWindowData?.is_active);
   const allocatedCartIds = new Set(allocations.map((allocation) => allocation.cart_id));
   const available = cartRows.filter((cart) => cart.status === "ACTIVE" && !allocatedCartIds.has(cart.id)).length;
   const unavailable = cartRows.filter((cart) => cart.status === "UNAVAILABLE").length;
-  const phase = getAllocationPhase(cycleRow, user?.role ?? "REGULAR");
+  const phase = getAllocationPhase(cycleRow, user?.role ?? "REGULAR", replacementSession, replacementWindowActive);
   const allocationDateLabel = cycleRow ? formatAllocationDate(cycleRow.allocation_date) : "Allocation cycle berikutnya";
+  const canManageAdmin = canManageAdminRole(authData.user.email);
+  const windowStart = replacementSession ? replacementSession.replacement_start : user.role === "DAILY" ? cycleRow?.daily_start : cycleRow?.regular_start;
+  const windowEnd = replacementSession ? replacementSession.replacement_end : user.role === "DAILY" ? cycleRow?.daily_end : cycleRow?.regular_end;
 
   return (
     <main className="shell">
@@ -78,14 +158,21 @@ export default async function Home() {
       <header className="topbar">
         <div>
           <p className="eyebrow">JAGO CART ALLOCATION</p>
-          <h1>Dashboard</h1>
+          <h1>Depot Bekasi Selatan</h1>
         </div>
         <div className="topbar-actions">
           <div className={`phase phase-${phase.tone}`}>
             <span className="dot" />
             <div>
               <strong>{phase.label}</strong>
-              <WindowTimestamp cycle={cycleRow} role={user?.role ?? "REGULAR"} fallback={phase.detail} />
+              <WindowTimestamp
+                key={cycleRow ? `${cycleRow.id}-${cycleRow.status}-${cycleRow.regular_start}-${cycleRow.regular_end}-${cycleRow.daily_start}-${cycleRow.daily_end}` : "no-cycle"}
+                cycle={cycleRow}
+                role={user?.role ?? "REGULAR"}
+                fallback={phase.detail}
+                replacementSession={replacementSession}
+                replacementWindowActive={replacementWindowActive}
+              />
             </div>
           </div>
           <LogoutButton />
@@ -116,6 +203,9 @@ export default async function Home() {
                 phaseLabel={phase.label}
               />
               <AdminCartControls carts={cartRows} allocations={allocations} />
+              {cycleRow ? <AdminManualAssignment cycleId={cycleRow.id} users={users} carts={cartRows} allocations={allocations} /> : null}
+              {cycleRow ? <AdminAllocationReassign cycleId={cycleRow.id} users={users} carts={cartRows} allocations={allocations} /> : null}
+              {cycleRow ? <AdminReplacementControls cycleId={cycleRow.id} users={users} carts={cartRows} sessions={replacementSessions} /> : null}
             </>
           ) : (
             <AllocationBoard
@@ -123,8 +213,13 @@ export default async function Home() {
               allocations={allocations}
               currentUserId={user?.id ?? null}
               cycleId={cycleRow?.id ?? null}
+              cycleStatus={cycleRow?.status ?? null}
+              replacementSession={replacementSession}
+              allocationPaused={replacementWindowActive && !replacementSession}
               cycleLabel={phase.detail}
               isWindowOpen={phase.isWindowOpen}
+              windowStart={windowStart}
+              windowEnd={windowEnd}
               role={user?.role ?? "REGULAR"}
             />
           )}
@@ -138,7 +233,9 @@ export default async function Home() {
             </div>
             <span className="badge">{users.length} users</span>
           </div>
-          <AdminUserList users={users} currentUserId={user.id} />
+          {user.role === "ADMIN" ? <AdminUserForm canManageAdminRole={canManageAdmin} /> : null}
+          {user.role === "ADMIN" ? <AdminTalentaMapping users={users} /> : null}
+          <AdminUserList users={users} currentUserId={user.id} canManageAdminRole={canManageAdmin} />
         </div>
       </section>
 
@@ -150,13 +247,15 @@ export default async function Home() {
 }
 
 function DatabaseError({ message }: { message: string }) {
+  console.error("Dashboard database error", message);
+
   return (
     <main className="auth-shell">
       <section className="auth-card">
         <p className="eyebrow">DATABASE ERROR</p>
         <h1>Data belum bisa ditampilkan</h1>
         <p className="muted">Login berhasil, tetapi policy atau tabel Supabase belum siap.</p>
-        <pre>{message}</pre>
+        <p className="muted">Silakan coba lagi beberapa saat. Jika masalah berlanjut, hubungi Admin.</p>
         <p><Link href="/supabase-check">Buka Supabase check</Link></p>
       </section>
     </main>

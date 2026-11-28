@@ -1,23 +1,39 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
+import { Toast } from "@/app/components/toast";
 
-type User = { id: string; employee_id: string | null; email: string | null; name: string; role: "REGULAR" | "DAILY" | "ADMIN"; status: "ACTIVE" | "INACTIVE" };
+type User = { id: string; employee_id: string | null; talenta_id: string | null; email: string | null; name: string; role: "REGULAR" | "DAILY" | "ADMIN"; status: "ACTIVE" | "INACTIVE" | "PENDING" };
 
-export function AdminUserList({ users, currentUserId }: { users: User[]; currentUserId: string }) {
+export function AdminUserList({ users, currentUserId, canManageAdminRole }: { users: User[]; currentUserId: string; canManageAdminRole: boolean }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [search, setSearch] = useState("");
+  const [toast, setToast] = useState<{ type: "success" | "error"; title: string; message: string } | null>(null);
   const [confirmation, setConfirmation] = useState<{ title: string; message: string; danger?: boolean; action: () => Promise<void> } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
+  const sortedUsers = useMemo(() => [...users].sort((a, b) => {
+    const pendingFirst = Number(b.status === "PENDING") - Number(a.status === "PENDING");
+    return pendingFirst || a.name.localeCompare(b.name, "id", { sensitivity: "base" });
+  }), [users]);
+  const visibleUsers = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return sortedUsers;
+    return sortedUsers.filter((user) => [user.name, user.email ?? "", user.employee_id ?? "", user.talenta_id ?? ""].some((value) => value.toLowerCase().includes(query)));
+  }, [search, sortedUsers]);
 
   function toggleStatus(user: User) {
     const nextStatus = user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+    const approvingPending = user.status === "PENDING";
     setConfirmation({
-      title: `${nextStatus === "ACTIVE" ? "Aktifkan" : "Nonaktifkan"} user?`,
-      message: `${user.name} akan ${nextStatus === "ACTIVE" ? "diaktifkan kembali" : "dinonaktifkan"}.`,
+      title: approvingPending ? "Setujui pendaftaran?" : `${nextStatus === "ACTIVE" ? "Aktifkan" : "Nonaktifkan"} user?`,
+      message: approvingPending
+        ? `Pastikan nama dan Talenta ID ${user.talenta_id ?? "user ini"} sesuai data resmi. Setelah disetujui, ${user.name} bisa ikut allocation.`
+        : `${user.name} akan ${nextStatus === "ACTIVE" ? "diaktifkan kembali" : "dinonaktifkan"}.`,
       action: () => executeToggleStatus(user, nextStatus),
     });
   }
@@ -34,12 +50,17 @@ export function AdminUserList({ users, currentUserId }: { users: User[]; current
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) {
-        setError(result.error ?? "Status user gagal diubah.");
+        const message = result.error ?? "Status user gagal diubah.";
+        setError(message);
+        setToast({ type: "error", title: "Status user gagal diubah", message });
         return;
       }
+      setToast({ type: "success", title: "Status user diperbarui", message: `${user.name} berhasil ${nextStatus === "ACTIVE" ? "diaktifkan" : "dinonaktifkan"}.` });
       router.refresh();
     } catch {
-      setError("Koneksi bermasalah. Coba ulangi.");
+      const message = "Koneksi bermasalah. Coba ulangi.";
+      setError(message);
+      setToast({ type: "error", title: "Status user gagal diubah", message });
     } finally {
       setBusyId(null);
     }
@@ -47,8 +68,8 @@ export function AdminUserList({ users, currentUserId }: { users: User[]; current
 
   function deleteUser(user: User) {
     setConfirmation({
-      title: `Hapus akun ${user.name}?`,
-      message: "Jika user sudah punya riwayat allocation, akses login akan dicabut dan riwayat tetap disimpan.",
+      title: `Cabut akses ${user.name}?`,
+      message: "Akses login akan dicabut. Profile dan riwayat allocation tetap disimpan untuk menjaga konsistensi audit.",
       danger: true,
       action: () => executeDeleteUser(user),
     });
@@ -66,13 +87,19 @@ export function AdminUserList({ users, currentUserId }: { users: User[]; current
       });
       const result = await response.json() as { error?: string; message?: string };
       if (!response.ok) {
-        setError(result.error ?? "Akun gagal dihapus.");
+        const message = result.error ?? "Akses user gagal dicabut.";
+        setError(message);
+        setToast({ type: "error", title: "Akses user gagal dicabut", message });
         return;
       }
-      setSuccess(result.message ?? "Akun berhasil diproses.");
+      const message = result.message ?? "Akun berhasil diproses.";
+      setSuccess(message);
+      setToast({ type: "success", title: "Akses user dicabut", message });
       router.refresh();
     } catch {
-      setError("Koneksi bermasalah. Coba ulangi.");
+      const message = "Koneksi bermasalah. Coba ulangi.";
+      setError(message);
+      setToast({ type: "error", title: "Akses user gagal dicabut", message });
     } finally {
       setBusyId(null);
     }
@@ -100,20 +127,26 @@ export function AdminUserList({ users, currentUserId }: { users: User[]; current
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) {
-        setError(result.error ?? "Role user gagal diubah.");
+        const message = result.error ?? "Role user gagal diubah.";
+        setError(message);
+        setToast({ type: "error", title: "Role user gagal diubah", message });
         return;
       }
-      setSuccess(`Role ${user.name} berhasil diubah menjadi ${roleLabel}.`);
+      const message = `Role ${user.name} berhasil diubah menjadi ${roleLabel}.`;
+      setSuccess(message);
+      setToast({ type: "success", title: "Role user diperbarui", message });
       router.refresh();
     } catch {
-      setError("Koneksi bermasalah. Coba ulangi.");
+      const message = "Koneksi bermasalah. Coba ulangi.";
+      setError(message);
+      setToast({ type: "error", title: "Role user gagal diubah", message });
     } finally {
       setBusyId(null);
     }
   }
 
   function downloadCsv() {
-    const csv = [["Email", "Nama", "Role", "Status"], ...users.map((user) => [user.email ?? user.employee_id ?? "", user.name, user.role, user.status])]
+    const csv = [["Email", "Nama", "Talenta ID", "Role", "Status"], ...users.map((user) => [user.email ?? user.employee_id ?? "", user.name, user.talenta_id ?? "", user.role, user.status])]
       .map((line) => line.map((value) => `"${value.replaceAll('"', '""')}"`).join(","))
       .join("\n");
     const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }));
@@ -126,17 +159,19 @@ export function AdminUserList({ users, currentUserId }: { users: User[]; current
 
   return (
     <>
+      {toast ? <Toast {...toast} onClose={closeToast} /> : null}
       <div className="user-list-toolbar">
-        <span className="muted">Kelola status dan akses user</span>
+        <input className="admin-search-input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama, email, atau employee ID" />
+        <span className="muted">{visibleUsers.length} dari {users.length} user</span>
         <button className="history-export" onClick={downloadCsv} type="button">Export CSV</button>
       </div>
       {error ? <p className="form-error allocation-error">{error}</p> : null}
       {success ? <p className="form-success allocation-error">{success}</p> : null}
       <div className="user-list">
-        {users.map((user) => (
-          <div className={`user-row ${user.status === "INACTIVE" ? "user-row-inactive" : ""}`} key={user.id}>
+        {visibleUsers.map((user) => (
+          <div className={`user-row ${user.status === "INACTIVE" ? "user-row-inactive" : ""} ${user.status === "PENDING" ? "user-row-pending" : ""}`} key={user.id}>
             <div className="avatar">{user.name.slice(0, 1)}</div>
-            <div className="user-info"><strong>{user.name}</strong><span>{user.email ?? user.employee_id ?? "Tanpa email"} • {user.status}</span></div>
+            <div className="user-info"><strong>{user.name}</strong><span>{user.email ?? user.employee_id ?? "Tanpa email"} • {user.talenta_id ? `Talenta ${user.talenta_id}` : "Talenta ID belum dipetakan"} • {user.status === "PENDING" ? "MENUNGGU VERIFIKASI" : user.status}</span></div>
             <select
               className={`role user-role-select role-${user.role.toLowerCase()}`}
               value={user.role}
@@ -146,19 +181,20 @@ export function AdminUserList({ users, currentUserId }: { users: User[]; current
             >
               <option value="REGULAR">REGULAR</option>
               <option value="DAILY">DAILY</option>
-              <option value="ADMIN">ADMIN</option>
+              {canManageAdminRole || user.role === "ADMIN" ? <option value="ADMIN">ADMIN</option> : null}
             </select>
             {user.id !== currentUserId ? (
               <div className="user-row-actions">
                 {user.role !== "ADMIN" ? <>
-                  <button className="user-status-button" disabled={busyId !== null} onClick={() => void toggleStatus(user)} type="button">{user.status === "ACTIVE" ? "Nonaktifkan" : "Aktifkan"}</button>
-                  <button className="user-delete-button" disabled={busyId !== null} onClick={() => void deleteUser(user)} type="button">Hapus</button>
+                  <button className="user-status-button" disabled={busyId !== null} onClick={() => void toggleStatus(user)} type="button">{user.status === "ACTIVE" ? "Nonaktifkan" : user.status === "PENDING" ? "Tinjau & aktifkan" : "Aktifkan"}</button>
+                  <button className="user-delete-button" disabled={busyId !== null} onClick={() => void deleteUser(user)} type="button">Cabut akses</button>
                 </> : null}
               </div>
             ) : null}
           </div>
         ))}
       </div>
+      {!visibleUsers.length ? <p className="muted history-empty">User tidak ditemukan.</p> : null}
       <ConfirmDialog
         open={confirmation !== null}
         title={confirmation?.title ?? "Konfirmasi"}

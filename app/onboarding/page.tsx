@@ -22,11 +22,12 @@ export default async function OnboardingPage() {
         <section className="auth-card">
           <p className="eyebrow">VERIFIKASI EMAIL</p>
           <h1>Cek inbox kamu</h1>
-          <p className="muted">Verifikasi email terlebih dahulu, lalu buka kembali link ini untuk memilih role.</p>
+          <p className="muted">Verifikasi email terlebih dahulu, lalu buka kembali link ini untuk memilih role dan mengirim pendaftaran.</p>
         </section>
       </main>
     );
   }
 
-  return <OnboardingForm name={name} email={authData.user.email} />;
+  const talentaId = String(authData.user.user_metadata?.talenta_id ?? "").trim().toUpperCase();
+  return <OnboardingForm name={name} email={authData.user.email} initialTalentaId={talentaId} />;
 }

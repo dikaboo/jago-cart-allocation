@@ -50,7 +50,7 @@ export default function ConfirmSignupPage() {
       type: "signup",
       email: email.trim().toLowerCase(),
     });
-    if (resendError) setError(resendError.message);
+    if (resendError) setError("Kode verifikasi belum bisa dikirim ulang. Coba lagi beberapa saat.");
     else setSuccess("Kode verifikasi baru sudah dikirim.");
     setResending(false);
   }

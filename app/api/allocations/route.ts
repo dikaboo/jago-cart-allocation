@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { readJsonBody, sameOriginError } from "@/lib/http";
 
 type AllocationRequest = {
   cycleId?: string;
@@ -7,6 +8,9 @@ type AllocationRequest = {
 };
 
 export async function POST(request: Request) {
+  const originError = sameOriginError(request);
+  if (originError) return originError;
+
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
 
@@ -14,12 +18,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sesi login sudah berakhir." }, { status: 401 });
   }
 
-  let body: AllocationRequest;
-  try {
-    body = await request.json() as AllocationRequest;
-  } catch {
-    return NextResponse.json({ error: "Request tidak valid." }, { status: 400 });
-  }
+  const parsedBody = await readJsonBody<AllocationRequest>(request);
+  if (!parsedBody.ok) return parsedBody.response;
+  const body = parsedBody.body;
 
   if (!body.cycleId || !body.cartId) {
     return NextResponse.json({ error: "Cycle dan cart wajib dipilih." }, { status: 400 });
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
   }
 
   const allocation = Array.isArray(data) ? data[0] : data;
-  return NextResponse.json({ allocation });
+  return NextResponse.json({ allocation }, { headers: { "Cache-Control": "no-store" } });
 }
 
 function allocationErrorMessage(message: string) {
@@ -56,6 +57,8 @@ function allocationErrorMessage(message: string) {
     CART_UNAVAILABLE: "Cart sedang unavailable dan tidak bisa dipakai.",
     CART_ALREADY_ALLOCATED: "Cart ini sudah diambil user lain.",
     USER_ALREADY_ALLOCATED: "Kamu sudah mendapatkan cart untuk cycle ini.",
+    REPLACEMENT_WINDOW_CLOSED: "Replacement Window untuk kamu belum dibuka atau sudah ditutup.",
+    REPLACEMENT_WINDOW_ACTIVE: "Replacement Window sedang berlangsung. Tunggu user terdampak memilih cart pengganti.",
   };
 
   const code = Object.keys(knownErrors).find((item) => message.includes(item));

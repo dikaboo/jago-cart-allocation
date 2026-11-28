@@ -10,6 +10,7 @@ export default async function SupabaseCheckPage() {
     .limit(5);
 
   const connected = !error;
+  if (error) console.error("Supabase connectivity check failed", error.message);
 
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px", fontFamily: "Arial, sans-serif" }}>
@@ -23,7 +24,7 @@ export default async function SupabaseCheckPage() {
       ) : (
         <>
           <p>Environment variable terbaca, tetapi tabel <code>carts</code> belum dapat diakses.</p>
-          <pre>{error.message}</pre>
+          <p>Periksa environment variable, migration, dan policy Supabase. Detail teknis sudah dicatat di log server.</p>
           <p>Jalankan migration dan seed di Supabase, lalu refresh halaman ini.</p>
         </>
       )}

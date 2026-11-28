@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
+import { Toast } from "@/app/components/toast";
+import { broadcastRealtimeEvent } from "@/app/lib/realtime";
 
 type Cart = {
   id: string;
@@ -22,7 +24,9 @@ export function AdminCartControls({ carts, allocations }: Props) {
   const [notes, setNotes] = useState("");
   const [busyCartId, setBusyCartId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState<{ type: "success" | "error"; title: string; message: string } | null>(null);
   const [confirmation, setConfirmation] = useState<{ cart: Cart; message: string; activate: boolean } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
 
   async function changeStatus(cart: Cart) {
     const isUnavailable = cart.status === "UNAVAILABLE";
@@ -59,14 +63,20 @@ export function AdminCartControls({ carts, allocations }: Props) {
       const result = await response.json() as { error?: string };
 
       if (!response.ok) {
-        setError(result.error ?? "Status cart gagal diubah.");
+        const message = result.error ?? "Status cart gagal diubah.";
+        setError(message);
+        setToast({ type: "error", title: "Status cart gagal diubah", message });
         return;
       }
 
       setNotes("");
+      await broadcastRealtimeEvent("cart_updated", { cartId: cart.id });
+      setToast({ type: "success", title: "Status cart diperbarui", message: `${cart.cart_number} berhasil ${activate ? "diaktifkan" : "ditandai unavailable"}.` });
       router.refresh();
     } catch {
-      setError("Koneksi bermasalah. Coba ulangi.");
+      const message = "Koneksi bermasalah. Coba ulangi.";
+      setError(message);
+      setToast({ type: "error", title: "Status cart gagal diubah", message });
     } finally {
       setBusyCartId(null);
     }
@@ -74,6 +84,7 @@ export function AdminCartControls({ carts, allocations }: Props) {
 
   return (
     <div className="admin-cart-controls">
+      {toast ? <Toast {...toast} onClose={closeToast} /> : null}
       <div className="allocation-help">
         <span>Admin control • {carts.length} cart</span>
         <span>Pilih cart untuk mengubah availability</span>

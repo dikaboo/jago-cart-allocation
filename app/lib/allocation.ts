@@ -9,10 +9,11 @@ export type CartRow = {
 export type UserRow = {
   id: string;
   employee_id: string | null;
+  talenta_id: string | null;
   email: string | null;
   name: string;
   role: UserRole;
-  status: "ACTIVE" | "INACTIVE";
+  status: "ACTIVE" | "INACTIVE" | "PENDING";
 };
 
 export type CycleRow = {
@@ -27,13 +28,24 @@ export type CycleRow = {
 };
 
 export type AllocationRow = {
+  id: string;
   cart_id: string;
   user_id: string;
   employee_id?: string;
   user_email?: string;
   user_name?: string;
-  allocation_type: "REGULAR" | "DAILY";
+  allocation_type: "REGULAR" | "DAILY" | "REPLACEMENT";
   status: "ALLOCATED" | "FINAL";
+};
+
+export type ReplacementSession = {
+  id: string;
+  user_id: string;
+  source_cart_id: string;
+  status: "OPEN" | "COMPLETED" | "EXPIRED" | "CANCELLED";
+  reason: string;
+  replacement_start: string;
+  replacement_end: string;
 };
 
 export type AllocationPhase = {
@@ -43,7 +55,7 @@ export type AllocationPhase = {
   isWindowOpen: boolean;
 };
 
-export function getAllocationPhase(cycle: CycleRow | null, role: UserRole): AllocationPhase {
+export function getAllocationPhase(cycle: CycleRow | null, role: UserRole, replacementSession: ReplacementSession | null = null, replacementWindowActive = false): AllocationPhase {
   if (!cycle) {
     return { label: "CYCLE BELUM DIBUAT", detail: "Buat cycle allocation terlebih dahulu", tone: "wait", isWindowOpen: false };
   }
@@ -57,6 +69,42 @@ export function getAllocationPhase(cycle: CycleRow | null, role: UserRole): Allo
 
   if (cycle.status === "FINAL") {
     return { label: "CYCLE SELESAI", detail: "Allocation cycle sudah ditutup", tone: "closed", isWindowOpen: false };
+  }
+
+  if (replacementSession?.status === "OPEN") {
+    const replacementStart = new Date(replacementSession.replacement_start).getTime();
+    const replacementEnd = new Date(replacementSession.replacement_end).getTime();
+    if (now < replacementStart) {
+      return {
+        label: "MENUNGGU REPLACEMENT",
+        detail: `Replacement window mulai ${formatJakartaTime(replacementSession.replacement_start)} WIB`,
+        tone: "wait",
+        isWindowOpen: false,
+      };
+    }
+    if (now < replacementEnd) {
+      return {
+        label: "REPLACEMENT WINDOW",
+        detail: `Pilih cart pengganti • tutup dalam ${formatDuration(replacementEnd - now)}`,
+        tone: "open",
+        isWindowOpen: true,
+      };
+    }
+    return {
+      label: "REPLACEMENT EXPIRED",
+      detail: "Replacement window sudah ditutup",
+      tone: "closed",
+      isWindowOpen: false,
+    };
+  }
+
+  if (replacementWindowActive && role !== "ADMIN") {
+    return {
+      label: "REPLACEMENT WINDOW",
+      detail: "User terdampak sedang memilih cart pengganti",
+      tone: "wait",
+      isWindowOpen: false,
+    };
   }
 
   if (now >= regularStart && now < regularEnd) {
@@ -103,4 +151,11 @@ export function formatJakartaTime(value: string) {
     minute: "2-digit",
     timeZone: "Asia/Jakarta",
   });
+}
+
+function formatDuration(milliseconds: number) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }

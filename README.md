@@ -37,6 +37,10 @@ RLS dasar untuk role `REGULAR`, `DAILY`, dan `ADMIN` tersedia di migration `0002
 
 Signup user baru memakai email verification Supabase. Setelah email diverifikasi, user memilih `REGULAR` atau `DAILY`; role `ADMIN` tidak tersedia di halaman signup. Tambahkan `http://localhost:3000/onboarding` dan URL deployment `/onboarding` ke Supabase Auth **Redirect URLs**.
 
+Dashboard transparan untuk semua user yang sudah login: Regular dan Daily dapat melihat cart yang sudah dipilih beserta nama pemilihnya. Email, Employee ID, dan Talenta ID tidak dikembalikan melalui view transparency dashboard; data tersebut tetap tersedia hanya untuk kebutuhan Admin.
+
+Penghapusan user dari dashboard Admin bersifat revoke access: profile dan riwayat allocation dipertahankan untuk konsistensi audit, status menjadi `INACTIVE`, dan akun Auth dihapus setelah akses database berhasil dicabut.
+
 Setelah migration `0007_automatic_allocation_cycle.sql` dijalankan, dashboard otomatis memastikan satu cycle untuk tanggal berikutnya tersedia. Window MVP:
 
 - `REGULAR`: 20:00–22:00 WIB.
@@ -47,6 +51,30 @@ Untuk menjalankan migration secara manual di Supabase, buka SQL Editor, pilih **
 
 Deployment Vercel memiliki cron harian pada 08:00 UTC (15:00 WIB) melalui `/api/cron/cycle-rollover`. Tambahkan environment variable `CRON_SECRET` di Vercel pada environment Production dengan nilai acak yang hanya diketahui project. Cron ini melengkapi trigger rollover saat dashboard dibuka. Migration `0018_keep_manually_closed_cycle_date.sql` memastikan tombol Close hanya menutup allocation tanpa melompat ke tanggal berikutnya, dan `0020_next_operating_day_schedule.sql` memakai tanggal operasional besok dengan window pada malam sebelumnya.
 
+## Sinkronisasi jadwal replacement
+
+Migration `0037_sync_replacement_schedule.sql` membuat replacement yang masih
+berstatus `OPEN` dan belum mendapatkan cart mengikuti perubahan jam selesai
+Regular. Urutan memasukkan replacement dan mengubah jadwal tidak lagi berpengaruh.
+Window berlangsung maksimal 30 menit, dibatasi waktu finalisasi cycle.
+
+Sesi `OPEN` yang sedang berjalan juga mengikuti jam baru. Sesi `COMPLETED`,
+`CANCELLED`, dan `EXPIRED`, serta allocation yang sudah tersimpan, dipertahankan.
+Cycle yang ditutup atau sudah melewati finalisasi tidak disinkronkan. Setiap
+perubahan jadwal sesi dicatat di audit log dan memakai broadcast replacement
+yang sudah tersedia.
+
+Terapkan migration ini setelah `0036` pada database target. Saat diterapkan,
+migration juga menyesuaikan sesi `OPEN` yang tertinggal dari jadwal cycle aktif,
+tanpa mengubah jadwal cycle yang sudah dipilih Admin. Refresh dashboard setelah
+migration untuk memuat data hasil penyesuaian. Deploy aplikasi saja tidak
+menerapkan migration database.
+
+Jalankan `npm run test:replacement` untuk menguji kedua urutan tindakan,
+penyesuaian data lama, audit/broadcast, batas finalisasi, serta perlindungan
+history dan akses. Tes memakai PostgreSQL dalam memori melalui PGlite dan
+tidak membaca credentials atau mengakses Supabase production.
+
 ## Maintenance mode
 
 Untuk menutup akses sementara tanpa menghapus deployment, tambahkan environment variable Production di Vercel:
@@ -54,6 +82,16 @@ Untuk menutup akses sementara tanpa menghapus deployment, tambahkan environment 
 ```text
 MAINTENANCE_MODE=true
 MAINTENANCE_ALLOWED_EMAILS=email-admin@example.com,email-dev@example.com
+# Optional: exact Dev/Ops emails allowed to create/promote ADMIN users.
+ADMIN_ROLE_ALLOWED_EMAILS=email-admin@example.com,email-dev@example.com
 ```
 
 Email yang tercantum tetap bisa login dan mengakses dashboard. User lain diarahkan ke halaman maintenance dan endpoint API diblokir. Setelah selesai, ubah `MAINTENANCE_MODE` menjadi `false`, lalu deploy ulang agar perubahan environment aktif.
+
+## Security dan operasional
+
+- Endpoint mutasi memvalidasi origin browser dan membatasi ukuran body JSON; endpoint import Talenta memiliki batas 128 KB.
+- Response yang berisi data user atau hasil mutasi memakai `Cache-Control: no-store`. Detail error database tidak ditampilkan ke browser dan hanya dicatat di log server.
+- Deployment menambahkan header `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, dan HSTS.
+- Allocation tetap harus dilakukan melalui RPC Supabase yang atomik. Jangan memberi `SUPABASE_SERVICE_ROLE_KEY` ke client atau memasukkannya ke `NEXT_PUBLIC_*`.
+- Sebelum deploy, jalankan `npm run lint`, `npx tsc --noEmit`, dan `npm run build`. Migration Supabase harus diterapkan berurutan pada environment target.

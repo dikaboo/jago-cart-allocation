@@ -13,9 +13,9 @@ export async function GET(request: Request) {
   const { data: cycleId, error } = await supabase.rpc("ensure_next_allocation_cycle");
 
   if (error) {
-    console.error("Cycle rollover failed", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Cycle rollover failed", error.message);
+    return NextResponse.json({ error: "Cycle rollover gagal diproses." }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, cycleId });
+  return NextResponse.json({ ok: true, cycleId }, { headers: { "Cache-Control": "no-store" } });
 }

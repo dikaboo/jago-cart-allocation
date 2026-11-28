@@ -10,7 +10,7 @@ export type AllocationHistoryRow = {
   user_email: string | null;
   user_name: string;
   role: "REGULAR" | "DAILY" | "ADMIN";
-  allocation_type: "REGULAR" | "DAILY";
+  allocation_type: "REGULAR" | "DAILY" | "REPLACEMENT";
   status: "ALLOCATED" | "FINAL";
   allocated_at: string;
   affected_at?: string | null;
@@ -19,10 +19,11 @@ export type AllocationHistoryRow = {
 
 export function AdminAllocationHistory({ rows }: { rows: AllocationHistoryRow[] }) {
   const [query, setQuery] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
-  const [baseRows] = useState(rows);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [latestRows, setLatestRows] = useState(rows);
   const [historyRows, setHistoryRows] = useState(rows);
-  const [loadingDate, setLoadingDate] = useState(false);
+  const [loadingDate, setLoadingDate] = useState(rows.length === 0);
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export function AdminAllocationHistory({ rows }: { rows: AllocationHistoryRow[] 
         if (!response.ok) throw new Error(result.error ?? "History gagal dimuat.");
         if (!cancelled) {
           const latestRows = result.rows ?? [];
+          setLatestRows(latestRows);
           setHistoryRows(latestRows);
         }
       })
@@ -50,18 +52,23 @@ export function AdminAllocationHistory({ rows }: { rows: AllocationHistoryRow[] 
     };
   }, [rows.length]);
 
-  async function handleDateChange(date: string) {
-    setSelectedDate(date);
+  async function loadRange(from: string, to: string) {
     setLoadError("");
 
-    if (!date) {
-      setHistoryRows(baseRows);
+    if (!from && !to) {
+      setHistoryRows(latestRows);
+      return;
+    }
+
+    if (!from || !to) {
+      setHistoryRows([]);
+      setLoadError("Pilih tanggal mulai dan tanggal akhir.");
       return;
     }
 
     setLoadingDate(true);
     try {
-      const response = await fetch(`/api/admin/history?date=${encodeURIComponent(date)}`);
+      const response = await fetch(`/api/admin/history?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
       const result = await response.json() as { rows?: AllocationHistoryRow[]; error?: string };
       if (!response.ok) {
         setLoadError(result.error ?? "History gagal dimuat.");
@@ -77,7 +84,32 @@ export function AdminAllocationHistory({ rows }: { rows: AllocationHistoryRow[] 
     }
   }
 
-  const visibleRows = selectedDate ? historyRows : baseRows;
+  function handleFromDateChange(date: string) {
+    setFromDate(date);
+    void loadRange(date, toDate);
+  }
+
+  function handleToDateChange(date: string) {
+    setToDate(date);
+    void loadRange(fromDate, date);
+  }
+
+  function applyPreset(days: number) {
+    const to = inputDate(new Date());
+    const from = inputDate(offsetDate(new Date(), -(days - 1)));
+    setFromDate(from);
+    setToDate(to);
+    void loadRange(from, to);
+  }
+
+  function clearRange() {
+    setFromDate("");
+    setToDate("");
+    setLoadError("");
+    setHistoryRows(latestRows);
+  }
+
+  const visibleRows = historyRows;
   const filteredRows = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     if (!normalized) return visibleRows;
@@ -102,7 +134,8 @@ export function AdminAllocationHistory({ rows }: { rows: AllocationHistoryRow[] 
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `jago-allocation-history-${selectedDate || new Date().toISOString().slice(0, 10)}.csv`;
+    const filename = fromDate && toDate ? `${fromDate}-to-${toDate}` : inputDate(new Date());
+    anchor.download = `jago-allocation-history-${filename}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
   }
@@ -118,11 +151,21 @@ export function AdminAllocationHistory({ rows }: { rows: AllocationHistoryRow[] 
       </div>
       <div className="history-toolbar">
         <label className="history-date-filter">
-          <span>Tanggal allocation</span>
-          <input type="date" value={selectedDate} onChange={(event) => void handleDateChange(event.target.value)} />
+          <span>Dari tanggal</span>
+          <input type="date" value={fromDate} onChange={(event) => handleFromDateChange(event.target.value)} />
+        </label>
+        <label className="history-date-filter">
+          <span>Sampai tanggal</span>
+          <input type="date" value={toDate} onChange={(event) => handleToDateChange(event.target.value)} />
         </label>
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama, email, cart, atau tanggal" />
         <span className="badge">{loadingDate ? "Memuat..." : `${filteredRows.length} data`}</span>
+      </div>
+      <div className="history-presets" aria-label="Preset periode history">
+        <span>Periode cepat:</span>
+        <button type="button" onClick={() => applyPreset(7)}>7 hari terakhir</button>
+        <button type="button" onClick={() => applyPreset(30)}>30 hari terakhir</button>
+        {(fromDate || toDate) ? <button type="button" onClick={clearRange}>Tampilkan terbaru</button> : null}
       </div>
       {loadError ? <p className="form-error allocation-error">{loadError}</p> : null}
       <div className="history-table-wrap">
@@ -161,4 +204,17 @@ function formatJakartaDateTime(value: string) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+function offsetDate(date: Date, days: number) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+function inputDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }

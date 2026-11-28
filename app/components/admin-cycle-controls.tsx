@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
+import { Toast } from "@/app/components/toast";
+import { broadcastRealtimeEvent } from "@/app/lib/realtime";
 
 type CycleAction = "OPEN_REGULAR_NOW" | "OPEN_DAILY_NOW" | "CLOSE_NOW" | "RESTORE_NORMAL" | "RESET_NOW" | "SET_CUSTOM_WINDOW";
 
@@ -41,7 +43,9 @@ export function AdminCycleControls({ cycle, phaseLabel }: Props) {
   const router = useRouter();
   const [busyAction, setBusyAction] = useState<CycleAction | null>(null);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState<{ type: "success" | "error"; title: string; message: string } | null>(null);
   const [confirmation, setConfirmation] = useState<{ title: string; message: string; action: CycleAction; danger?: boolean } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
   const [form, setForm] = useState<WindowForm>(() => ({
     regularStart: cycle ? toDatetimeLocal(cycle.regular_start) : "",
     regularEnd: cycle ? toDatetimeLocal(cycle.regular_end) : "",
@@ -70,12 +74,18 @@ export function AdminCycleControls({ cycle, phaseLabel }: Props) {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) {
-        setError(result.error ?? "Window allocation gagal diubah.");
+        const message = result.error ?? "Window allocation gagal diubah.";
+        setError(message);
+        setToast({ type: "error", title: "Aksi gagal", message });
         return;
       }
+      await broadcastRealtimeEvent("cycle_updated", { cycleId: cycle.id });
+      setToast({ type: "success", title: "Aksi berhasil", message: `${actions.find((item) => item.action === action)?.label ?? "Window allocation"} berhasil.` });
       router.refresh();
     } catch {
-      setError("Koneksi bermasalah. Coba ulangi.");
+      const message = "Koneksi bermasalah. Coba ulangi.";
+      setError(message);
+      setToast({ type: "error", title: "Aksi gagal", message });
     } finally {
       setBusyAction(null);
     }
@@ -112,12 +122,18 @@ export function AdminCycleControls({ cycle, phaseLabel }: Props) {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) {
-        setError(result.error ?? "Custom window gagal disimpan.");
+        const message = result.error ?? "Custom window gagal disimpan.";
+        setError(message);
+        setToast({ type: "error", title: "Custom window gagal", message });
         return;
       }
+      await broadcastRealtimeEvent("cycle_updated", { cycleId: cycle.id });
+      setToast({ type: "success", title: "Custom window tersimpan", message: "Jadwal allocation berhasil diperbarui." });
       router.refresh();
     } catch {
-      setError("Koneksi bermasalah. Coba ulangi.");
+      const message = "Koneksi bermasalah. Coba ulangi.";
+      setError(message);
+      setToast({ type: "error", title: "Aksi gagal", message });
     } finally {
       setBusyAction(null);
     }
@@ -139,6 +155,7 @@ export function AdminCycleControls({ cycle, phaseLabel }: Props) {
 
   return (
     <div className="admin-cycle-controls">
+      {toast ? <Toast {...toast} onClose={closeToast} /> : null}
       <div className="admin-section-heading">
         <div>
           <p className="eyebrow">WINDOW CONTROL</p>

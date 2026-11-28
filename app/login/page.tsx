@@ -14,10 +14,12 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [maintenanceNotice, setMaintenanceNotice] = useState(false);
+  const [resetNotice, setResetNotice] = useState(false);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       setMaintenanceNotice(new URLSearchParams(window.location.search).get("maintenance") === "1");
+      setResetNotice(new URLSearchParams(window.location.search).get("reset") === "1");
     }, 0);
     return () => window.clearTimeout(timeout);
   }, []);
@@ -51,6 +53,7 @@ export default function LoginPage() {
         <h1>Login</h1>
         <p className="muted">Masuk menggunakan email dan password.</p>
         {maintenanceNotice ? <p className="maintenance-notice" role="status">Website sedang maintenance. Mohon bersabar yaa :)</p> : null}
+        {resetNotice ? <p className="maintenance-notice" role="status">Password berhasil diubah. Silakan login kembali.</p> : null}
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label>
@@ -78,7 +81,8 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="auth-switch">Belum punya akun? <Link href="/signup">Daftar di sini</Link></p>
+        <Link className="auth-link-button" href="/forgot-password">Lupa password?</Link>
+        <p className="auth-switch">Jagoan baru? <Link href="/signup">Daftar di sini</Link></p>
       </section>
     </main>
   );

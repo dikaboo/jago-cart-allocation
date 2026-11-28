@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
 import { Toast, type ToastType } from "@/app/components/toast";
@@ -15,28 +15,43 @@ type Allocation = {
   cart_id: string;
   user_id: string;
   user_name?: string;
-  allocation_type: "REGULAR" | "DAILY";
+  allocation_type: "REGULAR" | "DAILY" | "REPLACEMENT";
   status: "ALLOCATED" | "FINAL";
 };
 
 type Props = {
   cycleId: string | null;
+  cycleStatus: "REGULAR_OPEN" | "TRANSITION" | "DAILY_OPEN" | "FINAL" | null;
+  replacementSession: {
+    id: string;
+    status: "OPEN" | "COMPLETED" | "EXPIRED" | "CANCELLED";
+    replacement_start: string;
+    replacement_end: string;
+  } | null;
   cycleLabel: string;
   role: "REGULAR" | "DAILY" | "ADMIN";
   carts: Cart[];
   allocations: Allocation[];
   currentUserId: string | null;
   isWindowOpen: boolean;
+  allocationPaused: boolean;
+  windowStart?: string | null;
+  windowEnd?: string | null;
 };
 
 export function AllocationBoard({
   cycleId,
+  cycleStatus,
+  replacementSession,
   cycleLabel,
   role,
   carts,
   allocations,
   currentUserId,
   isWindowOpen,
+  allocationPaused,
+  windowStart,
+  windowEnd,
 }: Props) {
   const router = useRouter();
   const [busyCartId, setBusyCartId] = useState<string | null>(null);
@@ -44,15 +59,78 @@ export function AllocationBoard({
   const [confirmation, setConfirmation] = useState<Cart | null>(null);
   const [optimisticAllocation, setOptimisticAllocation] = useState<Allocation | null>(null);
   const [optimisticCycleId, setOptimisticCycleId] = useState<string | null>(null);
+  const [liveTaken, setLiveTaken] = useState<{ cycleId: string; cartIds: string[] } | null>(null);
+  const [liveCycle, setLiveCycle] = useState<{ id: string; status: Props["cycleStatus"]; regular_start: string; regular_end: string; daily_start: string; daily_end: string } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [toast, setToast] = useState<{ type: ToastType; title: string; message: string } | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    function handleAllocationCreated(event: Event) {
+      const customEvent = event as CustomEvent<{ cartId?: string; cycleId?: string }>;
+      const { cartId, cycleId: eventCycleId } = customEvent.detail ?? {};
+      if (!cartId || eventCycleId !== cycleId) return;
+      setLiveTaken((current) => {
+        const cartIds = current?.cycleId === eventCycleId ? current.cartIds : [];
+        return cartIds.includes(cartId) ? current : { cycleId: eventCycleId, cartIds: [...cartIds, cartId] };
+      });
+    }
+
+    window.addEventListener("allocation-created", handleAllocationCreated);
+    return () => window.removeEventListener("allocation-created", handleAllocationCreated);
+  }, [cycleId]);
+
+  useEffect(() => {
+    function handleCycleUpdated(event: Event) {
+      const customEvent = event as CustomEvent<{
+        id?: string;
+        status?: Props["cycleStatus"];
+        regular_start?: string;
+        regular_end?: string;
+        daily_start?: string;
+        daily_end?: string;
+      } | null>;
+      const nextCycle = customEvent.detail;
+      if (!nextCycle?.id || nextCycle.id !== cycleId || !nextCycle.status || !nextCycle.regular_start || !nextCycle.regular_end || !nextCycle.daily_start || !nextCycle.daily_end) return;
+      setLiveCycle({
+        id: nextCycle.id,
+        status: nextCycle.status,
+        regular_start: nextCycle.regular_start,
+        regular_end: nextCycle.regular_end,
+        daily_start: nextCycle.daily_start,
+        daily_end: nextCycle.daily_end,
+      });
+    }
+
+    window.addEventListener("cycle-updated", handleCycleUpdated);
+    return () => window.removeEventListener("cycle-updated", handleCycleUpdated);
+  }, [cycleId]);
 
   const visibleAllocations = optimisticAllocation && optimisticCycleId === cycleId && !allocations.some((allocation) => allocation.cart_id === optimisticAllocation.cart_id)
     ? [...allocations, optimisticAllocation]
     : allocations;
   const allocationByCart = new Map(visibleAllocations.map((allocation) => [allocation.cart_id, allocation]));
   const ownAllocation = visibleAllocations.find((allocation) => allocation.user_id === currentUserId);
-  const canAllocate = Boolean(cycleId && currentUserId && role !== "ADMIN" && isWindowOpen && !ownAllocation);
+  const activeLiveCycle = liveCycle?.id === cycleId ? liveCycle : null;
+  const effectiveStatus = activeLiveCycle?.status ?? cycleStatus;
+  const effectiveWindowStart = replacementSession
+    ? replacementSession.replacement_start
+    : role === "DAILY" ? activeLiveCycle?.daily_start ?? windowStart : activeLiveCycle?.regular_start ?? windowStart;
+  const effectiveWindowEnd = replacementSession
+    ? replacementSession.replacement_end
+    : role === "DAILY" ? activeLiveCycle?.daily_end ?? windowEnd : activeLiveCycle?.regular_end ?? windowEnd;
+  const timedWindowOpen = allocationPaused || effectiveStatus === "FINAL"
+    ? false
+    : effectiveWindowStart && effectiveWindowEnd
+      ? now >= Date.parse(effectiveWindowStart) && now < Date.parse(effectiveWindowEnd)
+      : isWindowOpen;
+  const replacementOpen = replacementSession?.status === "OPEN";
+  const canAllocate = Boolean(cycleId && currentUserId && role !== "ADMIN" && !allocationPaused && timedWindowOpen && !ownAllocation && (!replacementSession || replacementOpen));
 
   async function handleSelect(cart: Cart) {
     if (!cycleId || !canAllocate || busyCartId) return;
@@ -88,13 +166,15 @@ export function AllocationBoard({
         setOptimisticAllocation({
           cart_id: cart.id,
           user_id: currentUserId,
-          allocation_type: role === "DAILY" ? "DAILY" : "REGULAR",
+          allocation_type: replacementSession ? "REPLACEMENT" : role === "DAILY" ? "DAILY" : "REGULAR",
           status: "ALLOCATED",
           user_name: "Kamu",
         });
       }
       setToast({ type: "success", title: "Allocation berhasil", message: `Cart ${cart.cart_number} berhasil dipilih.` });
-      router.refresh();
+      // The optimistic state updates the cart immediately; refresh in the
+      // background so summary counters catch up without delaying the click.
+      window.setTimeout(() => router.refresh(), 1000);
     } catch {
       const message = "Koneksi bermasalah. Coba ulangi.";
       setError(message);
@@ -109,7 +189,7 @@ export function AllocationBoard({
       {toast ? <Toast {...toast} onClose={closeToast} /> : null}
       <div className="allocation-help">
         <span>{cycleId ? cycleLabel : "Belum ada cycle"}</span>
-        <span>{role === "ADMIN" ? "Admin hanya memonitor" : ownAllocation ? "Pilihan kamu sudah tersimpan" : isWindowOpen ? "Pilih satu cart" : "Window belum dibuka"}</span>
+        <span>{role === "ADMIN" ? "Admin hanya memonitor" : replacementSession ? (replacementOpen && timedWindowOpen ? "Pilih cart pengganti" : "Menunggu Replacement Window") : allocationPaused ? "Menunggu user terdampak selesai memilih" : ownAllocation ? "Pilihan kamu sudah tersimpan" : timedWindowOpen ? "Pilih satu cart" : "Window belum dibuka"}</span>
       </div>
 
       {error ? <p className="form-error allocation-error">{error}</p> : null}
@@ -118,7 +198,8 @@ export function AllocationBoard({
         {carts.map((cart) => {
           const allocation = allocationByCart.get(cart.id);
           const unavailable = cart.status === "UNAVAILABLE";
-          const allocated = Boolean(allocation);
+          const liveAllocated = liveTaken?.cycleId === cycleId && liveTaken.cartIds.includes(cart.id);
+          const allocated = Boolean(allocation) || liveAllocated;
           const own = allocation?.user_id === currentUserId;
           const disabled = unavailable || allocated || !canAllocate;
           const className = [
