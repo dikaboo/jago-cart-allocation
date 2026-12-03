@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { PasswordInput } from "@/app/components/password-input";
+import { BrandMark } from "@/app/components/brand-mark";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -70,7 +71,13 @@ export default function ResetPasswordPage() {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <p className="eyebrow">JAGO CART ALLOCATION</p>
+        <div className="auth-brand">
+          <BrandMark light />
+          <div className="auth-brand-meta">
+            <strong>Jago Cart</strong>
+            <span>Depot Bekasi Selatan</span>
+          </div>
+        </div>
         <h1>Buat password baru</h1>
         <p className="muted">Gunakan minimal 8 karakter.</p>
         <form onSubmit={handleSubmit} className="auth-form">

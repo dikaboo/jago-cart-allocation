@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { BrandMark } from "@/app/components/brand-mark";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -31,7 +32,13 @@ export default function ForgotPasswordPage() {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <p className="eyebrow">JAGO CART ALLOCATION</p>
+        <div className="auth-brand">
+          <BrandMark light />
+          <div className="auth-brand-meta">
+            <strong>Jago Cart</strong>
+            <span>Depot Bekasi Selatan</span>
+          </div>
+        </div>
         <h1>Lupa password</h1>
         <p className="muted">Masukkan email yang terhubung ke akunmu. Link reset akan dikirim ke email tersebut.</p>
         <form onSubmit={handleSubmit} className="auth-form">

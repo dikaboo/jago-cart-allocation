@@ -4,6 +4,8 @@ export type CartRow = {
   id: string;
   cart_number: string;
   status: "ACTIVE" | "UNAVAILABLE";
+  unavailable_reason?: "MAINTENANCE" | "DAMAGED" | "OTHER" | null;
+  notes?: string | null;
 };
 
 export type UserRow = {
@@ -146,11 +148,14 @@ export function formatAllocationDate(date: string) {
 }
 
 export function formatJakartaTime(value: string) {
-  return new Date(value).toLocaleTimeString("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jakarta",
-  });
+  return new Date(value)
+    .toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
+    })
+    .replace(":", ".");
 }
 
 function formatDuration(milliseconds: number) {

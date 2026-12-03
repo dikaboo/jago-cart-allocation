@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { BrandMark } from "@/app/components/brand-mark";
 
 export function OnboardingForm({ name, email, initialTalentaId = "" }: { name: string; email: string; initialTalentaId?: string }) {
   const router = useRouter();
@@ -38,7 +39,13 @@ export function OnboardingForm({ name, email, initialTalentaId = "" }: { name: s
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <p className="eyebrow">VERIFIKASI EMAIL BERHASIL</p>
+        <div className="auth-brand">
+          <BrandMark light />
+          <div className="auth-brand-meta">
+            <strong>Jago Cart · Verifikasi Email Berhasil</strong>
+            <span>Depot Bekasi Selatan</span>
+          </div>
+        </div>
         <h1>Lengkapi pendaftaran</h1>
         <p className="muted"><strong>{name}</strong><br />{email}</p>
         <form onSubmit={handleSubmit} className="auth-form">

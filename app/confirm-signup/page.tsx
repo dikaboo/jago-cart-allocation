@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { BrandMark } from "@/app/components/brand-mark";
 
 export default function ConfirmSignupPage() {
   const router = useRouter();
@@ -58,7 +59,13 @@ export default function ConfirmSignupPage() {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <p className="eyebrow">VERIFIKASI EMAIL</p>
+        <div className="auth-brand">
+          <BrandMark light />
+          <div className="auth-brand-meta">
+            <strong>Jago Cart · Verifikasi Email</strong>
+            <span>Depot Bekasi Selatan</span>
+          </div>
+        </div>
         <h1>Masukkan kode</h1>
         <p className="muted">Kode verifikasi sudah dikirim ke email kamu.</p>
 

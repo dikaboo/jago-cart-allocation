@@ -1,29 +1,36 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { AdminPreview } from "@/app/components/admin-preview";
 import { AllocationBoard } from "@/app/components/allocation-board";
-import { AdminCartControls } from "@/app/components/admin-cart-controls";
-import { AdminReplacementControls } from "@/app/components/admin-replacement-controls";
-import { AdminAllocationReassign } from "@/app/components/admin-allocation-reassign";
-import { AdminManualAssignment } from "@/app/components/admin-manual-assignment";
+import { BrandMark } from "@/app/components/brand-mark";
 import { LogoutButton } from "@/app/components/logout-button";
-import { AdminCycleControls } from "@/app/components/admin-cycle-controls";
 import { WindowTimestamp } from "@/app/components/window-timestamp";
 import { RealtimeRefresh } from "@/app/components/realtime-refresh";
-import { AdminAllocationHistory } from "@/app/components/admin-allocation-history";
-import { AdminUserForm } from "@/app/components/admin-user-form";
-import { AdminUserList } from "@/app/components/admin-user-list";
-import { AdminTalentaMapping } from "@/app/components/admin-talenta-mapping";
 import { canManageAdminRole } from "@/app/lib/admin-permissions";
-import { formatAllocationDate, getAllocationPhase, type AllocationRow, type CartRow, type CycleRow, type ReplacementSession, type UserRow } from "@/app/lib/allocation";
+import {
+  formatAllocationDate,
+  formatJakartaTime,
+  getAllocationPhase,
+  type AllocationRow,
+  type CartRow,
+  type CycleRow,
+  type ReplacementSession,
+  type UserRow,
+} from "@/app/lib/allocation";
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ bagian?: string; filter?: string }>;
+}) {
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
 
   if (!authData.user) redirect("/login");
 
-  const cycleSelect = "id, allocation_date, status, regular_start, regular_end, daily_start, daily_end, finalization_time";
+  const cycleSelect =
+    "id, allocation_date, status, regular_start, regular_end, daily_start, daily_end, finalization_time";
   const [profileResult, cycleResult] = await Promise.all([
     supabase
       .from("users")
@@ -53,9 +60,21 @@ export default async function Home() {
     return (
       <main className="auth-shell">
         <section className="auth-card">
-          <p className="eyebrow">PENDAFTARAN DITERIMA</p>
-          <h1>Menunggu verifikasi Admin</h1>
-          <p className="muted">Talenta ID dan nama kamu sedang dicocokkan. Akun bisa digunakan untuk allocation setelah Admin menyetujui pendaftaran.</p>
+          <div className="auth-brand">
+            <BrandMark light />
+            <div className="auth-brand-meta">
+              <strong>Jago Cart</strong>
+              <span>Depot Bekasi Selatan</span>
+            </div>
+          </div>
+          <span className="badge" style={{ marginBottom: 12 }}>
+            Menunggu verifikasi
+          </span>
+          <h1>Pendaftaran sedang ditinjau</h1>
+          <p className="muted" style={{ marginBottom: 20 }}>
+            Halo <strong>{profile.name}</strong>, Talenta ID (<strong>{profile.talenta_id ?? "—"}</strong>) kamu sedang
+            dicocokkan oleh Admin. Akun dapat langsung memilih cart begitu disetujui.
+          </p>
           <LogoutButton />
         </section>
       </main>
@@ -93,31 +112,59 @@ export default async function Home() {
     cycleRow = (repairedCycle ?? null) as CycleRow | null;
   }
 
-  const [{ data: carts, error: cartsError }, { data: allocationsData, error: allocationsError }, { data: usersData, error: usersError }, { data: replacementSessionsData, error: replacementSessionsError }, { data: replacementWindowData, error: replacementWindowError }] = await Promise.all([
-    supabase.from("carts").select("id, cart_number, status").order("cart_number"),
+  const [
+    { data: carts, error: cartsError },
+    { data: allocationsData, error: allocationsError },
+    { data: usersData, error: usersError },
+    { data: replacementSessionsData, error: replacementSessionsError },
+    { data: replacementWindowData, error: replacementWindowError },
+  ] = await Promise.all([
+    supabase.from("carts").select("id, cart_number, status, unavailable_reason, notes").order("cart_number"),
     cycleRow
       ? user.role === "ADMIN"
         ? supabase
-          .from("allocations")
-          .select("id, cart_id, user_id, allocation_type, status")
-          .eq("allocation_cycle_id", cycleRow.id)
-          .in("status", ["ALLOCATED", "FINAL"])
-          .is("affected_at", null)
-        : supabase.from("allocation_monitoring").select("cart_id, user_id, user_name, allocation_type, status").eq("allocation_cycle_id", cycleRow.id)
+            .from("allocations")
+            .select("id, cart_id, user_id, allocation_type, status")
+            .eq("allocation_cycle_id", cycleRow.id)
+            .in("status", ["ALLOCATED", "FINAL"])
+            .is("affected_at", null)
+        : supabase
+            .from("allocation_monitoring")
+            .select("cart_id, user_id, user_name, allocation_type, status")
+            .eq("allocation_cycle_id", cycleRow.id)
       : Promise.resolve({ data: [], error: null }),
     user.role === "ADMIN"
       ? supabase.from("users").select("id, employee_id, talenta_id, email, name, role, status")
       : Promise.resolve({ data: [user], error: null }),
     cycleRow
-      ? supabase.from("replacement_sessions").select("id, user_id, source_cart_id, status, reason, replacement_start, replacement_end").eq("allocation_cycle_id", cycleRow.id).order("created_at", { ascending: false })
+      ? supabase
+          .from("replacement_sessions")
+          .select("id, user_id, source_cart_id, status, reason, replacement_start, replacement_end")
+          .eq("allocation_cycle_id", cycleRow.id)
+          .order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
     cycleRow
-      ? supabase.from("replacement_window_status").select("is_active").eq("allocation_cycle_id", cycleRow.id).maybeSingle()
+      ? supabase
+          .from("replacement_window_status")
+          .select("is_active")
+          .eq("allocation_cycle_id", cycleRow.id)
+          .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
 
-  if (cartsError || allocationsError || usersError || replacementSessionsError || replacementWindowError) {
-    return <DatabaseError message={cartsError?.message ?? allocationsError?.message ?? usersError?.message ?? replacementSessionsError?.message ?? replacementWindowError?.message ?? "Supabase query failed"} />;
+  if (cartsError || allocationsError || usersError || (user.role !== "ADMIN" && (replacementSessionsError || replacementWindowError))) {
+    return (
+      <DatabaseError
+        message={
+          cartsError?.message ??
+          allocationsError?.message ??
+          usersError?.message ??
+          replacementSessionsError?.message ??
+          replacementWindowError?.message ??
+          "Supabase query failed"
+        }
+      />
+    );
   }
 
   const cartRows = (carts ?? []) as CartRow[];
@@ -140,109 +187,152 @@ export default async function Home() {
       user_name: allocation.user_name ?? owner?.name,
     };
   }) as AllocationRow[];
+
   const replacementSessions = (replacementSessionsData ?? []) as ReplacementSession[];
-  const replacementSession = replacementSessions.find((session) => session.user_id === user.id && session.status === "OPEN") ?? null;
+  const replacementSession =
+    replacementSessions.find((session) => session.user_id === user.id && session.status === "OPEN") ?? null;
   const replacementWindowActive = Boolean(replacementWindowData?.is_active);
   const allocatedCartIds = new Set(allocations.map((allocation) => allocation.cart_id));
   const available = cartRows.filter((cart) => cart.status === "ACTIVE" && !allocatedCartIds.has(cart.id)).length;
   const unavailable = cartRows.filter((cart) => cart.status === "UNAVAILABLE").length;
-  const phase = getAllocationPhase(cycleRow, user?.role ?? "REGULAR", replacementSession, replacementWindowActive);
-  const allocationDateLabel = cycleRow ? formatAllocationDate(cycleRow.allocation_date) : "Allocation cycle berikutnya";
+  const phase = getAllocationPhase(cycleRow, user.role, replacementSession, replacementWindowActive);
+  const allocationDateLabel = cycleRow ? formatAllocationDate(cycleRow.allocation_date) : "Siklus berikutnya";
   const canManageAdmin = canManageAdminRole(authData.user.email);
-  const windowStart = replacementSession ? replacementSession.replacement_start : user.role === "DAILY" ? cycleRow?.daily_start : cycleRow?.regular_start;
-  const windowEnd = replacementSession ? replacementSession.replacement_end : user.role === "DAILY" ? cycleRow?.daily_end : cycleRow?.regular_end;
+
+  if (user.role === "ADMIN") {
+    const { bagian, filter } = await searchParams;
+    const vercelEnv = process.env.VERCEL_ENV;
+    const envLabel =
+      vercelEnv === "production" ? "Produksi" : vercelEnv === "preview" ? "Preview" : "Testing";
+
+    return (
+      <AdminPreview
+        section={bagian}
+        initialCartFilter={filter}
+        envLabel={envLabel}
+        name={user.name}
+        currentUserId={user.id}
+        canManageAdmin={canManageAdmin}
+        date={allocationDateLabel}
+        cycle={cycleRow}
+        phase={phase.label}
+        carts={cartRows}
+        allocations={allocations}
+        users={users}
+        replacementSessions={replacementSessions}
+        queueError={replacementSessionsError?.message ?? null}
+      />
+    );
+  }
+
+  // Mitra (REGULAR & DAILY) Focused Operational Workspace
+  const windowStart = replacementSession
+    ? replacementSession.replacement_start
+    : user.role === "DAILY"
+      ? cycleRow?.daily_start
+      : cycleRow?.regular_start;
+  const windowEnd = replacementSession
+    ? replacementSession.replacement_end
+    : user.role === "DAILY"
+      ? cycleRow?.daily_end
+      : cycleRow?.regular_end;
 
   return (
-    <main className="shell">
-      <RealtimeRefresh includeUsers={user.role === "ADMIN"} />
-      <header className="topbar">
-        <div>
-          <p className="eyebrow">JAGO CART ALLOCATION</p>
-          <h1>Depot Bekasi Selatan</h1>
-        </div>
-        <div className="topbar-actions">
-          <div className={`phase phase-${phase.tone}`}>
-            <span className="dot" />
-            <div>
-              <strong>{phase.label}</strong>
-              <WindowTimestamp
-                key={cycleRow ? `${cycleRow.id}-${cycleRow.status}-${cycleRow.regular_start}-${cycleRow.regular_end}-${cycleRow.daily_start}-${cycleRow.daily_end}` : "no-cycle"}
-                cycle={cycleRow}
-                role={user?.role ?? "REGULAR"}
-                fallback={phase.detail}
-                replacementSession={replacementSession}
-                replacementWindowActive={replacementWindowActive}
-              />
+    <div>
+      <RealtimeRefresh includeUsers={false} />
+
+      <header className="mitra-topbar-shell">
+        <div className="mitra-topbar-inner">
+          <div className="brand-lockup">
+            <BrandMark />
+            <div className="brand-lockup-text">
+              <b>Jago Cart</b>
+              <span className="brand-divider">/</span>
+              <span className="brand-depot">Depot Bekasi Selatan</span>
             </div>
           </div>
-          <LogoutButton />
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span className={`role role-${user.role.toLowerCase()}`}>{user.role}</span>
+            <LogoutButton dark />
+          </div>
         </div>
       </header>
 
-      <section className="summary-grid" aria-label="Ringkasan cart">
-        <SummaryCard label="Total Cart" value={cartRows.length} />
-        <SummaryCard label="Available" value={available} tone="green" />
-        <SummaryCard label="Allocated" value={allocations.length} tone="blue" />
-        <SummaryCard label="Unavailable" value={unavailable} tone="red" />
-      </section>
+      <main className="shell">
+        <section className="topbar">
+          <div>
+            <p className="eyebrow">ALOKASI UNTUK {allocationDateLabel.toUpperCase()}</p>
+            <h1>Halo, {user.name}</h1>
+            {cycleRow ? (
+              <p className="muted" style={{ margin: 0 }}>
+                Jadwal {user.role === "DAILY" ? "Daily" : "Regular"}:{" "}
+                <strong className="tabular">
+                  {formatJakartaTime(user.role === "DAILY" ? cycleRow.daily_start : cycleRow.regular_start)}–
+                  {formatJakartaTime(user.role === "DAILY" ? cycleRow.daily_end : cycleRow.regular_end)} WIB
+                </strong>
+              </p>
+            ) : null}
+          </div>
 
-      <section className="content-grid">
-        <div className="panel">
+          <div className="topbar-actions">
+            <div className={`phase phase-${phase.tone}`}>
+              <span className="dot" />
+              <div>
+                <strong>{phase.label}</strong>
+                <WindowTimestamp
+                  key={
+                    cycleRow
+                      ? `${cycleRow.id}-${cycleRow.status}-${cycleRow.regular_start}-${cycleRow.regular_end}-${cycleRow.daily_start}-${cycleRow.daily_end}`
+                      : "no-cycle"
+                  }
+                  cycle={cycleRow}
+                  role={user.role}
+                  fallback={phase.detail}
+                  replacementSession={replacementSession}
+                  replacementWindowActive={replacementWindowActive}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="summary-grid" aria-label="Ringkasan cart">
+          <SummaryCard label="Tersedia" value={available} tone="green" />
+          <SummaryCard label="Terisi" value={allocations.length} tone="blue" />
+          <SummaryCard label="Tidak tersedia" value={unavailable} tone="red" />
+          <SummaryCard label="Total unit" value={cartRows.length} />
+        </section>
+
+        <section className="panel">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">ALLOCATION DATE</p>
-              <h2>{allocationDateLabel}</h2>
+              <p className="eyebrow">PEMILIHAN UNIT</p>
+              <h2>Daftar Cart Depot</h2>
             </div>
-            <span className="badge badge-green">{available} available</span>
+            <span className="badge badge-green">{available} tersedia</span>
           </div>
-          {user?.role === "ADMIN" ? (
-            <>
-              <AdminCycleControls
-                cycle={cycleRow}
-                key={cycleRow ? `${cycleRow.id}-${cycleRow.regular_start}-${cycleRow.regular_end}-${cycleRow.daily_start}-${cycleRow.daily_end}` : "no-cycle"}
-                phaseLabel={phase.label}
-              />
-              <AdminCartControls carts={cartRows} allocations={allocations} />
-              {cycleRow ? <AdminManualAssignment cycleId={cycleRow.id} users={users} carts={cartRows} allocations={allocations} /> : null}
-              {cycleRow ? <AdminAllocationReassign cycleId={cycleRow.id} users={users} carts={cartRows} allocations={allocations} /> : null}
-              {cycleRow ? <AdminReplacementControls cycleId={cycleRow.id} users={users} carts={cartRows} sessions={replacementSessions} /> : null}
-            </>
-          ) : (
-            <AllocationBoard
-              carts={cartRows}
-              allocations={allocations}
-              currentUserId={user?.id ?? null}
-              cycleId={cycleRow?.id ?? null}
-              cycleStatus={cycleRow?.status ?? null}
-              replacementSession={replacementSession}
-              allocationPaused={replacementWindowActive && !replacementSession}
-              cycleLabel={phase.detail}
-              isWindowOpen={phase.isWindowOpen}
-              windowStart={windowStart}
-              windowEnd={windowEnd}
-              role={user?.role ?? "REGULAR"}
-            />
-          )}
-        </div>
 
-        <div className="panel">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">USER ACCESS</p>
-              <h2>Role access</h2>
-            </div>
-            <span className="badge">{users.length} users</span>
-          </div>
-          {user.role === "ADMIN" ? <AdminUserForm canManageAdminRole={canManageAdmin} /> : null}
-          {user.role === "ADMIN" ? <AdminTalentaMapping users={users} /> : null}
-          <AdminUserList users={users} currentUserId={user.id} canManageAdminRole={canManageAdmin} />
-        </div>
-      </section>
+          <AllocationBoard
+            carts={cartRows}
+            allocations={allocations}
+            currentUserId={user.id}
+            cycleId={cycleRow?.id ?? null}
+            cycleStatus={cycleRow?.status ?? null}
+            replacementSession={replacementSession}
+            allocationPaused={replacementWindowActive && !replacementSession}
+            cycleLabel={phase.detail}
+            isWindowOpen={phase.isWindowOpen}
+            windowStart={windowStart}
+            windowEnd={windowEnd}
+            role={user.role}
+          />
+        </section>
 
-      {user?.role === "ADMIN" ? <AdminAllocationHistory rows={[]} /> : null}
-
-      <footer className="footer">Logged in as {user?.name ?? "user"}</footer>
-    </main>
+        <footer className="footer">
+          Masuk sebagai <strong>{user.name}</strong> ({user.talenta_id ?? user.email ?? user.role})
+        </footer>
+      </main>
+    </div>
   );
 }
 
@@ -252,11 +342,22 @@ function DatabaseError({ message }: { message: string }) {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <p className="eyebrow">DATABASE ERROR</p>
+        <div className="auth-brand">
+          <BrandMark light />
+          <div className="auth-brand-meta">
+            <strong>Jago Cart</strong>
+            <span>Depot Bekasi Selatan</span>
+          </div>
+        </div>
+        <p className="eyebrow">GANGGUAN DATA</p>
         <h1>Data belum bisa ditampilkan</h1>
-        <p className="muted">Login berhasil, tetapi policy atau tabel Supabase belum siap.</p>
-        <p className="muted">Silakan coba lagi beberapa saat. Jika masalah berlanjut, hubungi Admin.</p>
-        <p><Link href="/supabase-check">Buka Supabase check</Link></p>
+        <p className="muted">Login berhasil, tetapi koneksi atau konfigurasi tabel Supabase sedang tidak siap.</p>
+        <p className="muted">Silakan muat ulang beberapa saat lagi. Jika masalah berlanjut, hubungi Admin.</p>
+        <p style={{ marginTop: 18 }}>
+          <Link className="btn-secondary" href="/supabase-check">
+            Buka pemeriksaan Supabase
+          </Link>
+        </p>
       </section>
     </main>
   );

@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { PasswordInput } from "@/app/components/password-input";
+import { BrandMark } from "@/app/components/brand-mark";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -51,9 +52,15 @@ export default function SignupPage() {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <p className="eyebrow">JAGO CART ALLOCATION</p>
-        <h1>Daftar akun</h1>
-        <p className="muted">Akun baru perlu verifikasi email dan persetujuan Admin sebelum bisa ikut allocation.</p>
+        <div className="auth-brand">
+          <BrandMark light />
+          <div className="auth-brand-meta">
+            <strong>Jago Cart</strong>
+            <span>Depot Bekasi Selatan</span>
+          </div>
+        </div>
+        <h1>Daftar akun mitra</h1>
+        <p className="muted">Akun baru perlu verifikasi email dan persetujuan Admin sebelum bisa ikut alokasi cart.</p>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label>
