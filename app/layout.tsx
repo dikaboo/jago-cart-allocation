@@ -1,9 +1,21 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  themeColor: "#202620",
+};
 
 export const metadata: Metadata = {
   title: "Jago Cart · Depot Bekasi Selatan",
   description: "Sistem alokasi dan pemantauan operasional cart Jago Coffee",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Jago Cart",
+  },
+  icons: {
+    apple: "/pwa-icon?size=192",
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

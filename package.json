@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:replacement": "node --test tests/replacement-schedule.test.mjs"
+    "test:replacement": "node --test tests/replacement-schedule.test.mjs",
+    "test:push": "node --test tests/web-push-reminder.test.mjs",
+    "push:generate-keys": "node scripts/generate-vapid-keys.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

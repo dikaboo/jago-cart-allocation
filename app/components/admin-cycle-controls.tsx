@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
+import { PushReminderBanner } from "@/app/components/push-reminder-banner";
 import { Toast } from "@/app/components/toast";
 import { formatJakartaTime } from "@/app/lib/allocation";
 import { broadcastRealtimeEvent } from "@/app/lib/realtime";
@@ -31,6 +32,14 @@ type Props = {
   phaseLabel: string;
   allocationDateLabel?: string;
   openReplacementCount?: number;
+  demoMode?: boolean;
+  onDemoUpdateCycle?: (next: {
+    regular_start: string;
+    regular_end: string;
+    daily_start: string;
+    daily_end: string;
+    finalization_time: string;
+  }) => void;
 };
 
 type WindowForm = {
@@ -76,6 +85,8 @@ export function AdminCycleControls({
   phaseLabel,
   allocationDateLabel,
   openReplacementCount = 0,
+  demoMode = false,
+  onDemoUpdateCycle,
 }: Props) {
   const router = useRouter();
   const [busyAction, setBusyAction] = useState<CycleAction | null>(null);
@@ -186,6 +197,25 @@ export function AdminCycleControls({
   async function saveConfirmedCustomWindow() {
     if (!cycle) return;
     setConfirmation(null);
+
+    if (demoMode && onDemoUpdateCycle) {
+      const nextSchedule = {
+        regular_start: toJakartaIso(form.regularStart),
+        regular_end: toJakartaIso(form.regularEnd),
+        daily_start: toJakartaIso(form.dailyStart),
+        daily_end: toJakartaIso(form.dailyEnd),
+        finalization_time: toJakartaIso(form.dailyEnd),
+      };
+      onDemoUpdateCycle(nextSchedule);
+      setEditOpen(false);
+      setToast({
+        type: "success",
+        title: "Jadwal simulasi tersimpan!",
+        message: "Mesin pengingat H-5 menit sekarang memantau jadwal baru ini secara real-time.",
+      });
+      return;
+    }
+
     setBusyAction("SET_CUSTOM_WINDOW");
     setError("");
 
@@ -367,6 +397,8 @@ export function AdminCycleControls({
           </div>
         </div>
       ) : null}
+
+      <PushReminderBanner role="ADMIN" compact demoMode={demoMode} />
 
       <div className="window-actions">
         {actions.slice(0, 2).map((item) => (

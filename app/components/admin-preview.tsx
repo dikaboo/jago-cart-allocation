@@ -14,7 +14,7 @@ import { AdminCartWorkspace, type CartFilterKey } from "./admin-cart-workspace";
 import { AdminCycleControls } from "./admin-cycle-controls";
 import { AdminReplacementControls } from "./admin-replacement-controls";
 import { AdminUsersWorkspace, type UserTabKey } from "./admin-users-workspace";
-import { AdminAllocationHistory } from "./admin-allocation-history";
+import { AdminAllocationHistory, type AllocationHistoryRow } from "./admin-allocation-history";
 import { BrandMark } from "./brand-mark";
 import { LogoutButton } from "./logout-button";
 import { RealtimeRefresh } from "./realtime-refresh";
@@ -45,7 +45,16 @@ type Props = {
   allocations: AllocationRow[];
   users: UserRow[];
   replacementSessions: ReplacementSession[];
+  historyRows?: AllocationHistoryRow[];
   queueError?: string | null;
+  demoMode?: boolean;
+  onDemoUpdateCycle?: (next: {
+    regular_start: string;
+    regular_end: string;
+    daily_start: string;
+    daily_end: string;
+    finalization_time: string;
+  }) => void;
 };
 
 function parseSection(val?: string | null): Section {
@@ -160,8 +169,9 @@ export function AdminPreview(props: Props) {
           params.delete("filter");
         }
       }
+      const basePath = window.location.pathname || "/";
       const qs = params.toString();
-      window.history.pushState(null, "", qs ? `/?${qs}` : "/");
+      window.history.pushState(null, "", qs ? `${basePath}?${qs}` : basePath);
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
     [active],
@@ -169,11 +179,12 @@ export function AdminPreview(props: Props) {
 
   const handleCartFilterSync = useCallback((nextFilter: CartFilterKey) => {
     setCartFilter(nextFilter);
+    const basePath = window.location.pathname || "/";
     const params = new URLSearchParams(window.location.search);
     params.set("bagian", "cart");
     if (nextFilter === "all") params.delete("filter");
     else params.set("filter", nextFilter);
-    window.history.replaceState(null, "", `/?${params.toString()}`);
+    window.history.replaceState(null, "", `${basePath}?${params.toString()}`);
   }, []);
 
   // Metrics & counts
@@ -325,7 +336,7 @@ export function AdminPreview(props: Props) {
 
   return (
     <div className={styles.workspace}>
-      <RealtimeRefresh includeUsers />
+      {!props.demoMode ? <RealtimeRefresh includeUsers /> : null}
 
       {/* Topbar */}
       <header className={styles.bar}>
@@ -363,7 +374,7 @@ export function AdminPreview(props: Props) {
             </span>
             <span>{props.name}</span>
           </div>
-          <LogoutButton dark />
+          {!props.demoMode ? <LogoutButton dark /> : null}
         </div>
       </header>
 
@@ -710,6 +721,8 @@ export function AdminPreview(props: Props) {
                 phaseLabel={props.phase}
                 allocationDateLabel={props.date}
                 openReplacementCount={openSessions}
+                demoMode={props.demoMode}
+                onDemoUpdateCycle={props.onDemoUpdateCycle}
               />
             ) : null}
 
@@ -752,7 +765,7 @@ export function AdminPreview(props: Props) {
               />
             ) : null}
 
-            {active === "riwayat" ? <AdminAllocationHistory rows={[]} /> : null}
+            {active === "riwayat" ? <AdminAllocationHistory rows={props.historyRows ?? []} /> : null}
           </div>
         </main>
       </div>

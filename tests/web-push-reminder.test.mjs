@@ -1,0 +1,243 @@
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { planDueReminders } from "../lib/push-reminders.ts";
+import { createVapidAuthorizationHeader, encryptWebPushPayload } from "../lib/web-push.ts";
+
+test("RFC 8292 VAPID JWT & RFC 8291 aes128gcm round-trip", () => {
+  // 1. Generate server VAPID keys
+  const vapidEcdh = crypto.createECDH("prime256v1");
+  const vapidPubRaw = vapidEcdh.generateKeys();
+  const vapidPrivRaw = vapidEcdh.getPrivateKey();
+
+  const vapid = {
+    publicKey: vapidPubRaw.toString("base64url"),
+    privateKey: vapidPrivRaw.toString("base64url"),
+    subject: "mailto:admin@jagocoffee.com",
+  };
+
+  const authHeader = createVapidAuthorizationHeader("https://fcm.googleapis.com/fcm/send/abc", vapid);
+  assert.match(authHeader, /^vapid t=[^,]+, k=/);
+
+  const token = authHeader.slice("vapid t=".length, authHeader.indexOf(", k="));
+  const [h64, p64, s64] = token.split(".");
+  const payloadJson = JSON.parse(Buffer.from(p64, "base64url").toString("utf8"));
+  assert.equal(payloadJson.aud, "https://fcm.googleapis.com");
+  assert.equal(payloadJson.sub, "mailto:admin@jagocoffee.com");
+
+  const pubKeyObj = crypto.createPublicKey({
+    key: {
+      kty: "EC",
+      crv: "P-256",
+      x: vapidPubRaw.subarray(1, 33).toString("base64url"),
+      y: vapidPubRaw.subarray(33, 65).toString("base64url"),
+    },
+    format: "jwk",
+  });
+  const verified = crypto.verify(
+    "sha256",
+    Buffer.from(`${h64}.${p64}`),
+    { key: pubKeyObj, dsaEncoding: "ieee-p1363" },
+    Buffer.from(s64, "base64url"),
+  );
+  assert.equal(verified, true);
+
+  // 2. Subscriber keys & RFC 8291 encryption/decryption round-trip
+  const uaEcdh = crypto.createECDH("prime256v1");
+  const uaPublic = uaEcdh.generateKeys();
+  const uaAuth = crypto.randomBytes(16);
+
+  const message = JSON.stringify({ title: "Sesi Regular dibuka 5 menit lagi", body: "18.00 WIB" });
+  const body = encryptWebPushPayload(
+    Buffer.from(message, "utf8"),
+    uaPublic.toString("base64url"),
+    uaAuth.toString("base64url"),
+  );
+
+  // Parse RFC 8188 header: salt(16) || rs(4) || idlen(1) || asPublic(65) || ciphertext+tag
+  const salt = body.subarray(0, 16);
+  const rs = body.readUInt32BE(16);
+  const idlen = body[20];
+  assert.equal(rs, 4096);
+  assert.equal(idlen, 65);
+
+  const asPublic = body.subarray(21, 21 + idlen);
+  const encryptedWithTag = body.subarray(21 + idlen);
+  const ciphertext = encryptedWithTag.subarray(0, encryptedWithTag.length - 16);
+  const tag = encryptedWithTag.subarray(encryptedWithTag.length - 16);
+
+  const sharedSecret = uaEcdh.computeSecret(asPublic);
+  const keyInfo = Buffer.concat([Buffer.from("WebPush: info\0", "utf8"), uaPublic, asPublic]);
+  const ikm = Buffer.from(crypto.hkdfSync("sha256", sharedSecret, uaAuth, keyInfo, 32));
+  const cek = Buffer.from(crypto.hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: aes128gcm\0"), 16));
+  const nonce = Buffer.from(crypto.hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: nonce\0"), 12));
+
+  const decipher = crypto.createDecipheriv("aes-128-gcm", cek, nonce);
+  decipher.setAuthTag(tag);
+  const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+  assert.equal(decrypted[decrypted.length - 1], 0x02);
+  assert.equal(decrypted.subarray(0, decrypted.length - 1).toString("utf8"), message);
+});
+
+test("H-5m planner follows Regular, Replacement, Daily & custom 18.00 schedule", () => {
+  const cycle = {
+    id: "cycle-1",
+    allocation_date: "2026-12-04",
+    status: "REGULAR_OPEN",
+    regular_start: "2026-12-03T18:00:00+07:00", // Moved from 20.00 to 18.00 WIB!
+    regular_end: "2026-12-03T20:00:00+07:00",
+    daily_start: "2026-12-03T20:30:00+07:00",
+    daily_end: "2026-12-03T21:30:00+07:00",
+  };
+
+  const users = [
+    { id: "reg-1", name: "Andi", role: "REGULAR", status: "ACTIVE" },
+    { id: "reg-2", name: "Budi (Sudah Pilih)", role: "REGULAR", status: "ACTIVE" },
+    { id: "reg-repl", name: "Candra (Replacement)", role: "REGULAR", status: "ACTIVE" },
+    { id: "daily-1", name: "Deni", role: "DAILY", status: "ACTIVE" },
+    { id: "pending-1", name: "Eka", role: "REGULAR", status: "PENDING" },
+    { id: "admin-1", name: "Admin", role: "ADMIN", status: "ACTIVE" },
+  ];
+
+  const replacementSessions = [
+    {
+      id: "repl-1",
+      user_id: "reg-repl",
+      status: "OPEN",
+      replacement_start: "2026-12-03T20:00:00+07:00",
+      replacement_end: "2026-12-03T20:30:00+07:00",
+    },
+  ];
+
+  // 1. At 17:55:30 WIB (4.5m before shifted 18:00 Regular start)
+  const atRegOpen = planDueReminders({
+    nowMs: Date.parse("2026-12-03T17:55:30+07:00"),
+    cycle,
+    users,
+    allocations: [],
+    replacementSessions,
+    availableCartCount: 40,
+  });
+  // Both reg-1 and reg-2 get REGULAR_OPEN_5M (reg-repl is in replacement, pending-1 is pending, daily-1 is daily)
+  assert.deepEqual(
+    atRegOpen.map((r) => [r.userId, r.kind]),
+    [
+      ["reg-1", "REGULAR_OPEN_5M"],
+      ["reg-2", "REGULAR_OPEN_5M"],
+    ],
+  );
+  assert.match(atRegOpen[0].body, /18\.00 WIB/);
+
+  // 2. At 19:56:00 WIB (4m before Regular close AND 4m before Replacement open!)
+  const atTransition = planDueReminders({
+    nowMs: Date.parse("2026-12-03T19:56:00+07:00"),
+    cycle,
+    users,
+    allocations: [{ user_id: "reg-2", cart_id: "c-2", status: "ALLOCATED" }],
+    replacementSessions,
+    availableCartCount: 39,
+  });
+  // reg-1 hasn't picked -> gets REGULAR_CLOSE_5M; reg-2 already picked -> skipped; reg-repl -> gets REPLACEMENT_OPEN_5M!
+  assert.deepEqual(
+    atTransition.map((r) => [r.userId, r.kind]),
+    [
+      ["reg-1", "REGULAR_CLOSE_5M"],
+      ["reg-repl", "REPLACEMENT_OPEN_5M"],
+    ],
+  );
+
+  // 3. At 20:26:00 WIB (4m before Replacement close AND 4m before Daily open!)
+  const atDailyOpen = planDueReminders({
+    nowMs: Date.parse("2026-12-03T20:26:00+07:00"),
+    cycle,
+    users,
+    allocations: [],
+    replacementSessions,
+    availableCartCount: 15,
+  });
+  assert.deepEqual(
+    atDailyOpen.map((r) => [r.userId, r.kind]),
+    [
+      ["reg-repl", "REPLACEMENT_CLOSE_5M"],
+      ["daily-1", "DAILY_OPEN_5M"],
+    ],
+  );
+
+  // 4. At 21:26:00 WIB (4m before Daily close)
+  const atDailyClose = planDueReminders({
+    nowMs: Date.parse("2026-12-03T21:26:00+07:00"),
+    cycle,
+    users,
+    allocations: [],
+    replacementSessions,
+    availableCartCount: 5,
+  });
+  assert.deepEqual(
+    atDailyClose.map((r) => [r.userId, r.kind]),
+    [["daily-1", "DAILY_CLOSE_5M"]],
+  );
+});
+
+test("0038_web_push_reminders migration is additive and deduplicates by target_timestamp", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create role service_role;
+    create schema auth;
+    create table auth.users (id uuid primary key, email text);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+    $$;
+  `);
+
+  for (const name of ["0001_initial_schema", "0002_auth_rls", "0038_web_push_reminders"]) {
+    const sql = await readFile(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), "utf8");
+    await db.exec(sql.replace("create extension if not exists pgcrypto;", ""));
+  }
+
+  const userId = crypto.randomUUID();
+  const cycleId = crypto.randomUUID();
+
+  await db.query(
+    `insert into public.users (id, employee_id, name, role, status) values ($1, '1001', 'Mitra Satu', 'REGULAR', 'ACTIVE')`,
+    [userId],
+  );
+  await db.query(
+    `insert into public.allocation_cycles (id, allocation_date, status, regular_start, regular_end, daily_start, daily_end, finalization_time)
+     values ($1, '2026-12-04', 'REGULAR_OPEN', '2026-12-03T18:00:00+07:00', '2026-12-03T20:00:00+07:00', '2026-12-03T20:30:00+07:00', '2026-12-03T21:30:00+07:00', '2026-12-03T21:30:00+07:00')`,
+    [cycleId],
+  );
+
+  // Deduplicates identical (cycle, user, kind, target_timestamp)
+  await db.query(
+    `insert into public.push_notification_logs (allocation_cycle_id, user_id, reminder_kind, target_timestamp)
+     values ($1, $2, 'REGULAR_OPEN_5M', '2026-12-03T18:00:00+07:00')
+     on conflict do nothing`,
+    [cycleId, userId],
+  );
+  await db.query(
+    `insert into public.push_notification_logs (allocation_cycle_id, user_id, reminder_kind, target_timestamp)
+     values ($1, $2, 'REGULAR_OPEN_5M', '2026-12-03T18:00:00+07:00')
+     on conflict do nothing`,
+    [cycleId, userId],
+  );
+
+  // Allows a new log if Admin shifts schedule to 19:00 WIB!
+  await db.query(
+    `insert into public.push_notification_logs (allocation_cycle_id, user_id, reminder_kind, target_timestamp)
+     values ($1, $2, 'REGULAR_OPEN_5M', '2026-12-03T19:00:00+07:00')
+     on conflict do nothing`,
+    [cycleId, userId],
+  );
+
+  const { rows } = await db.query(
+    `select count(*)::int as cnt from public.push_notification_logs where allocation_cycle_id = $1 and user_id = $2`,
+    [cycleId, userId],
+  );
+  assert.equal(rows[0].cnt, 2);
+});

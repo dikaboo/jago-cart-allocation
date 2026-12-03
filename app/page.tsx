@@ -5,6 +5,7 @@ import { AdminPreview } from "@/app/components/admin-preview";
 import { AllocationBoard } from "@/app/components/allocation-board";
 import { BrandMark } from "@/app/components/brand-mark";
 import { LogoutButton } from "@/app/components/logout-button";
+import { PushReminderBanner } from "@/app/components/push-reminder-banner";
 import { WindowTimestamp } from "@/app/components/window-timestamp";
 import { RealtimeRefresh } from "@/app/components/realtime-refresh";
 import { canManageAdminRole } from "@/app/lib/admin-permissions";
@@ -295,6 +296,8 @@ export default async function Home({
             </div>
           </div>
         </section>
+
+        <PushReminderBanner role={user.role} />
 
         <section className="summary-grid" aria-label="Ringkasan cart">
           <SummaryCard label="Tersedia" value={available} tone="green" />

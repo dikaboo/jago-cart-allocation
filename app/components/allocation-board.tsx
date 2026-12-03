@@ -39,6 +39,7 @@ type Props = {
   allocationPaused: boolean;
   windowStart?: string | null;
   windowEnd?: string | null;
+  demoMode?: boolean;
 };
 
 export function AllocationBoard({
@@ -54,6 +55,7 @@ export function AllocationBoard({
   allocationPaused,
   windowStart,
   windowEnd,
+  demoMode = false,
 }: Props) {
   const router = useRouter();
   const [busyCartId, setBusyCartId] = useState<string | null>(null);
@@ -211,6 +213,25 @@ export function AllocationBoard({
     if (!cycleId || !confirmation) return;
     const cart = confirmation;
     setConfirmation(null);
+
+    if (demoMode) {
+      if (currentUserId) {
+        setOptimisticCycleId(cycleId);
+        setOptimisticAllocation({
+          cart_id: cart.id,
+          user_id: currentUserId,
+          allocation_type: replacementSession ? "REPLACEMENT" : role === "DAILY" ? "DAILY" : "REGULAR",
+          status: "ALLOCATED",
+          user_name: "Kamu",
+        });
+      }
+      setToast({
+        type: "success",
+        title: "Cart berhasil diamankan (Demo)",
+        message: `${cart.cart_number} tercatat sebagai cart kamu pada simulasi ini.`,
+      });
+      return;
+    }
 
     setBusyCartId(cart.id);
     setError("");
