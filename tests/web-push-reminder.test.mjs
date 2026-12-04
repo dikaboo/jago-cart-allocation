@@ -315,3 +315,144 @@ test("0039_default_schedule_1800_2130 creates and restores 18:00–21:00 Regular
     daily_end: "23:00",
   });
 });
+
+test("0040_regular_home_carts_and_swaps locks home carts, swaps 1-day atomically, and detaches on resign", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create role service_role;
+    create schema auth;
+    create table auth.users (id uuid primary key, email text);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+    $$;
+    create schema realtime;
+    create table realtime.test_events (payload jsonb, event text, topic text);
+    create function realtime.send(payload jsonb, event text, topic text, private boolean)
+    returns void language sql as $$
+      insert into realtime.test_events values (payload, event, topic);
+    $$;
+  `);
+
+  for (const name of [
+    "0001_initial_schema",
+    "0002_auth_rls",
+    "0016_email_signup_onboarding",
+    "0020_next_operating_day_schedule",
+    "0021_affected_allocations",
+    "0026_replacement_sessions",
+    "0027_replacement_window_30_minutes",
+    "0030_replacement_follows_regular_end",
+    "0040_regular_home_carts_and_swaps",
+  ]) {
+    const sql = await readFile(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), "utf8");
+    await db.exec(sql.replace("create extension if not exists pgcrypto;", ""));
+  }
+
+  const mkUser = async (name, role) => {
+    const authId = crypto.randomUUID();
+    const userId = crypto.randomUUID();
+    await db.query("insert into auth.users (id) values ($1)", [authId]);
+    await db.query(
+      "insert into public.users (id, employee_id, name, role, status, auth_user_id) values ($1, $2, $3, $4, 'ACTIVE', $5)",
+      [userId, name.toLowerCase(), name, role, authId],
+    );
+    return { authId, userId };
+  };
+
+  const asAuth = (authId) => db.query("select set_config('request.jwt.claim.sub', $1, false)", [authId]);
+
+  const admin = await mkUser("Admin", "ADMIN");
+  const andi = await mkUser("Andi", "REGULAR");
+  const budi = await mkUser("Budi", "REGULAR");
+  const candra = await mkUser("Candra", "REGULAR");
+  const deniDaily = await mkUser("Deni", "DAILY");
+
+  const cart17 = crypto.randomUUID();
+  const cart42 = crypto.randomUUID();
+  const cart99 = crypto.randomUUID();
+  await db.query(
+    "insert into public.carts (id, cart_number, status) values ($1, 'BKS-017', 'ACTIVE'), ($2, 'BKS-042', 'ACTIVE'), ($3, 'BKS-099', 'ACTIVE')",
+    [cart17, cart42, cart99],
+  );
+
+  // 1. Admin assigns home carts: Andi -> BKS-017, Budi -> BKS-042, Candra -> BKS-099
+  await asAuth(admin.authId);
+  await db.query("select * from public.admin_set_cart_holder($1, $2)", [cart17, andi.userId]);
+  await db.query("select * from public.admin_set_cart_holder($1, $2)", [cart42, budi.userId]);
+  await db.query("select * from public.admin_set_cart_holder($1, $2)", [cart99, candra.userId]);
+
+  // Create an active Regular window right now
+  const now = Date.now();
+  const at = (mins) => new Date(now + mins * 60_000).toISOString();
+  const cycleId = crypto.randomUUID();
+  await db.query(
+    `insert into public.allocation_cycles (id, allocation_date, status, regular_start, regular_end, daily_start, daily_end, finalization_time)
+     values ($1, '2099-05-01', 'REGULAR_OPEN', $2, $3, $4, $5, $6)`,
+    [cycleId, at(-30), at(60), at(90), at(180), at(900)],
+  );
+
+  // 2. Andi CANNOT accidentally click Budi's BKS-042 during Regular window!
+  await asAuth(andi.authId);
+  await assert.rejects(
+    db.query("select * from public.allocate_cart($1, $2)", [cycleId, cart42]),
+    /NOT_ASSIGNED_HOME_CART/,
+  );
+
+  // Andi CAN confirm his own home cart BKS-017
+  const { rows: andiConfirm } = await db.query("select * from public.allocate_cart($1, $2)", [cycleId, cart17]);
+  assert.equal(andiConfirm[0].cart_number, "BKS-017");
+
+  // 3. Andi requests a 1-day mutual swap with Budi's BKS-042 (even before Budi confirmed BKS-042!)
+  const { rows: swapCreated } = await db.query(
+    "select public.create_cart_swap_request($1, $2, 'Tukar rute sehari') as id",
+    [cycleId, cart42],
+  );
+  const swapId = swapCreated[0].id;
+
+  // Andi cannot approve his own swap request
+  await assert.rejects(
+    db.query("select * from public.respond_cart_swap_request($1, 'ACCEPT')", [swapId]),
+    /ONLY_TARGET_CAN_RESPOND/,
+  );
+
+  // Budi accepts -> atomic 1-day swap!
+  await asAuth(budi.authId);
+  const { rows: accepted } = await db.query("select * from public.respond_cart_swap_request($1, 'ACCEPT')", [swapId]);
+  assert.equal(accepted[0].new_status, "ACCEPTED");
+
+  const { rows: todayAllocs } = await db.query(
+    `select user_id, cart_id from public.allocations
+     where allocation_cycle_id = $1 and affected_at is null order by user_id`,
+    [cycleId],
+  );
+  const allocMap = new Map(todayAllocs.map((r) => [r.user_id, r.cart_id]));
+  assert.equal(allocMap.get(andi.userId), cart42); // Andi got BKS-042 today!
+  assert.equal(allocMap.get(budi.userId), cart17); // Budi got BKS-017 today!
+
+  // Permanent home carts remain intact for tomorrow!
+  const { rows: holders } = await db.query("select id, assigned_user_id from public.carts where id in ($1, $2)", [
+    cart17,
+    cart42,
+  ]);
+  const holderMap = new Map(holders.map((r) => [r.id, r.assigned_user_id]));
+  assert.equal(holderMap.get(cart17), andi.userId);
+  assert.equal(holderMap.get(cart42), budi.userId);
+
+  // 4. Unconfirmed home cart (Candra's BKS-099) opens freely to Daily rider during Daily window!
+  await db.query(
+    "update public.allocation_cycles set regular_start = $2, regular_end = $3, daily_start = $4, daily_end = $5, status = 'DAILY_OPEN' where id = $1",
+    [cycleId, at(-180), at(-60), at(-15), at(60)],
+  );
+  await asAuth(deniDaily.authId);
+  const { rows: dailyPick } = await db.query("select * from public.allocate_cart($1, $2)", [cycleId, cart99]);
+  assert.equal(dailyPick[0].cart_number, "BKS-099");
+
+  // 5. Resign handling: deactivating Andi automatically detaches BKS-017 so a new Regular rider can take over!
+  await db.query("update public.users set status = 'INACTIVE' where id = $1", [andi.userId]);
+  const { rows: afterResign } = await db.query("select assigned_user_id from public.carts where id = $1", [cart17]);
+  assert.equal(afterResign[0].assigned_user_id, null);
+});

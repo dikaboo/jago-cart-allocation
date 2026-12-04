@@ -15,6 +15,7 @@ import {
   type CartRow,
   type CycleRow,
   type ReplacementSession,
+  type SwapRequestRow,
   type UserRow,
 } from "@/app/lib/allocation";
 
@@ -115,20 +116,29 @@ function buildDemoData() {
     [122, { reason: "DAMAGED", notes: "Kanopi lipat miring" }],
   ]);
 
+  const regularMitras = users.filter((u) => u.role === "REGULAR" && u.status === "ACTIVE");
+  const demoMitraUser = regularMitras[regularMitras.length - 1];
+
   const carts: CartRow[] = Array.from({ length: 140 }, (_, index) => {
     const num = index + 1;
     const unavail = unavailableMap.get(num);
+    // Map Regular riders cleanly to home carts
+    const holder = index < regularMitras.length ? regularMitras[index] : null;
     return {
       id: `cart-${num}`,
       cart_number: `BKS-${String(num).padStart(3, "0")}`,
       status: unavail ? "UNAVAILABLE" : "ACTIVE",
       unavailable_reason: unavail?.reason ?? null,
       notes: unavail?.notes ?? null,
+      assigned_user_id: holder?.id ?? null,
+      assigned_user_name: holder?.name ?? null,
     };
   });
 
-  const activeCarts = carts.filter((c) => c.status === "ACTIVE");
-  const mitraUsers = users.filter((u) => u.role !== "ADMIN" && u.status === "ACTIVE");
+  const activeCarts = carts.filter((c) => c.status === "ACTIVE" && c.assigned_user_id !== demoMitraUser.id);
+  const mitraUsers = users.filter(
+    (u) => u.role !== "ADMIN" && u.status === "ACTIVE" && u.id !== demoMitraUser.id,
+  );
 
   const allocations: AllocationRow[] = activeCarts.slice(0, 94).map((cart, idx) => {
     const owner = mitraUsers[idx];
@@ -193,7 +203,39 @@ function buildDemoData() {
     };
   });
 
-  return { cycle, dateLabel, carts, users, allocations, replacementSessions, historyRows, mitraUser: mitraUsers[98] };
+  const demoHomeCart = carts.find((c) => c.assigned_user_id === demoMitraUser.id) ?? carts[100];
+  const swapRequester = regularMitras[0];
+  const swapRequesterCart = carts.find((c) => c.assigned_user_id === swapRequester.id) ?? carts[0];
+
+  const swapRequests: SwapRequestRow[] = [
+    {
+      id: "demo-swap-incoming-1",
+      allocation_cycle_id: cycle.id,
+      requester_user_id: swapRequester.id,
+      requester_user_name: swapRequester.name,
+      requester_cart_id: swapRequesterCart.id,
+      requester_cart_number: swapRequesterCart.cart_number,
+      target_user_id: demoMitraUser.id,
+      target_user_name: demoMitraUser.name,
+      target_cart_id: demoHomeCart.id,
+      target_cart_number: demoHomeCart.cart_number,
+      note: "Besok rute pengantaran saya searah dengan area cart kamu, boleh tukar sehari ya?",
+      status: "PENDING",
+      created_at: new Date(now - 5 * 60_000).toISOString(),
+    },
+  ];
+
+  return {
+    cycle,
+    dateLabel,
+    carts,
+    users,
+    allocations,
+    replacementSessions,
+    historyRows,
+    swapRequests,
+    mitraUser: demoMitraUser,
+  };
 }
 
 export function InteractiveUiPreview() {
@@ -428,6 +470,7 @@ export function InteractiveUiPreview() {
               <AllocationBoard
                 carts={demo.carts}
                 allocations={demo.allocations}
+                swapRequests={demo.swapRequests}
                 currentUserId={demo.mitraUser.id}
                 cycleId={liveCycle.id}
                 cycleStatus={liveCycle.status}

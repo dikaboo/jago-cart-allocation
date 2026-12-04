@@ -597,6 +597,65 @@ button:not(:disabled):active {
   margin: 2px 0 4px;
 }
 
+.home-cart-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid #c2d9cb;
+  background: linear-gradient(135deg, #f3faf6 0%, #ffffff 100%);
+  box-shadow: var(--shadow-card);
+  animation: fade-lift-in var(--dur-normal) var(--ease-out-expo);
+}
+
+.swap-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  animation: fade-lift-in var(--dur-fast) var(--ease-out-expo);
+}
+
+.swap-banner-incoming {
+  border-color: var(--status-wait-border);
+  background: linear-gradient(135deg, #fff9ec 0%, #ffffff 100%);
+  box-shadow: 0 4px 16px rgba(124, 77, 11, 0.08);
+}
+
+.swap-banner-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cart-chip-swappable {
+  border-style: dashed;
+  border-color: #a8ccb9;
+  background: #fbfdfc;
+  color: var(--text-primary);
+}
+
+@media (max-width: 720px) {
+  .home-cart-card,
+  .swap-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .swap-banner-actions {
+    justify-content: flex-end;
+  }
+}
+
 .mitra-replacement-banner {
   display: flex;
   align-items: flex-start;

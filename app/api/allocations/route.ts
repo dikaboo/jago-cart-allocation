@@ -59,6 +59,8 @@ function allocationErrorMessage(message: string) {
     USER_ALREADY_ALLOCATED: "Kamu sudah mendapatkan cart untuk cycle ini.",
     REPLACEMENT_WINDOW_CLOSED: "Replacement Window untuk kamu belum dibuka atau sudah ditutup.",
     REPLACEMENT_WINDOW_ACTIVE: "Replacement Window sedang berlangsung. Tunggu user terdampak memilih cart pengganti.",
+    NOT_ASSIGNED_HOME_CART: "Kamu hanya dapat mengonfirmasi cart pegangan tetap milikmu sendiri. Gunakan fitur Tukar Cart bila ingin bertukar unit.",
+    CART_RESERVED_FOR_HOLDER: "Cart ini merupakan pegangan tetap mitra Regular lain dan tidak dapat diambil langsung.",
   };
 
   const code = Object.keys(knownErrors).find((item) => message.includes(item));

@@ -17,6 +17,7 @@ import {
   type CartRow,
   type CycleRow,
   type ReplacementSession,
+  type SwapRequestRow,
   type UserRow,
 } from "@/app/lib/allocation";
 
@@ -119,6 +120,8 @@ export default async function Home({
     { data: usersData, error: usersError },
     { data: replacementSessionsData, error: replacementSessionsError },
     { data: replacementWindowData, error: replacementWindowError },
+    { data: homeAssignmentsData },
+    { data: swapRequestsData },
   ] = await Promise.all([
     supabase.from("carts").select("id, cart_number, status, unavailable_reason, notes").order("cart_number"),
     cycleRow
@@ -151,6 +154,15 @@ export default async function Home({
           .eq("allocation_cycle_id", cycleRow.id)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    supabase.from("cart_home_assignments").select("cart_id, assigned_user_id, assigned_user_name"),
+    cycleRow
+      ? supabase
+          .from("cart_swap_requests")
+          .select("id, allocation_cycle_id, requester_user_id, requester_cart_id, target_user_id, target_cart_id, note, status, created_at")
+          .eq("allocation_cycle_id", cycleRow.id)
+          .eq("status", "PENDING")
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   if (cartsError || allocationsError || usersError || (user.role !== "ADMIN" && (replacementSessionsError || replacementWindowError))) {
@@ -168,7 +180,19 @@ export default async function Home({
     );
   }
 
-  const cartRows = (carts ?? []) as CartRow[];
+  const homeAssignmentMap = new Map(
+    ((homeAssignmentsData ?? []) as Array<{ cart_id: string; assigned_user_id: string; assigned_user_name: string }>).map(
+      (item) => [item.cart_id, item],
+    ),
+  );
+
+  const cartRows = ((carts ?? []) as CartRow[]).map((c) => {
+    const home = homeAssignmentMap.get(c.id);
+    return home
+      ? { ...c, assigned_user_id: home.assigned_user_id, assigned_user_name: home.assigned_user_name }
+      : c;
+  });
+  const cartsById = new Map(cartRows.map((c) => [c.id, c]));
   const users = (usersData ?? []) as UserRow[];
   const usersById = new Map(users.map((candidate) => [candidate.id, candidate]));
   type RawAllocationRow = Omit<AllocationRow, "id" | "user_name" | "user_email" | "employee_id"> & {
@@ -188,6 +212,25 @@ export default async function Home({
       user_name: allocation.user_name ?? owner?.name,
     };
   }) as AllocationRow[];
+
+  const allocationsByCartId = new Map(allocations.map((a) => [a.cart_id, a]));
+  const swapRequests = ((swapRequestsData ?? []) as SwapRequestRow[]).map((s) => {
+    const reqCart = cartsById.get(s.requester_cart_id);
+    const tgtCart = cartsById.get(s.target_cart_id);
+    return {
+      ...s,
+      requester_cart_number: reqCart?.cart_number,
+      target_cart_number: tgtCart?.cart_number,
+      requester_user_name:
+        usersById.get(s.requester_user_id)?.name ??
+        allocationsByCartId.get(s.requester_cart_id)?.user_name ??
+        reqCart?.assigned_user_name,
+      target_user_name:
+        usersById.get(s.target_user_id)?.name ??
+        allocationsByCartId.get(s.target_cart_id)?.user_name ??
+        tgtCart?.assigned_user_name,
+    };
+  });
 
   const replacementSessions = (replacementSessionsData ?? []) as ReplacementSession[];
   const replacementSession =
@@ -318,6 +361,7 @@ export default async function Home({
           <AllocationBoard
             carts={cartRows}
             allocations={allocations}
+            swapRequests={swapRequests}
             currentUserId={user.id}
             cycleId={cycleRow?.id ?? null}
             cycleStatus={cycleRow?.status ?? null}

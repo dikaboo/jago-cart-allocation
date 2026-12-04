@@ -734,6 +734,7 @@ export function AdminPreview(props: Props) {
                 users={props.users}
                 initialFilter={cartFilter}
                 onFilterChange={handleCartFilterSync}
+                demoMode={props.demoMode}
               />
             ) : null}
 

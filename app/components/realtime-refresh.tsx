@@ -57,6 +57,7 @@ export function RealtimeRefresh({ includeUsers = false }: { includeUsers?: boole
       .on("broadcast", { event: "cart_updated" }, refresh)
       .on("broadcast", { event: "replacement_updated" }, refresh)
       .on("broadcast", { event: "allocation_updated" }, refresh)
+      .on("broadcast", { event: "swap_updated" }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "replacement_sessions" }, refresh);
 
     if (includeUsers) {

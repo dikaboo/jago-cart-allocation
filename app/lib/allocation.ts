@@ -6,6 +6,24 @@ export type CartRow = {
   status: "ACTIVE" | "UNAVAILABLE";
   unavailable_reason?: "MAINTENANCE" | "DAMAGED" | "OTHER" | null;
   notes?: string | null;
+  assigned_user_id?: string | null;
+  assigned_user_name?: string | null;
+};
+
+export type SwapRequestRow = {
+  id: string;
+  allocation_cycle_id: string;
+  requester_user_id: string;
+  requester_user_name?: string | null;
+  requester_cart_id: string;
+  requester_cart_number?: string | null;
+  target_user_id: string;
+  target_user_name?: string | null;
+  target_cart_id: string;
+  target_cart_number?: string | null;
+  note?: string | null;
+  status: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED" | "EXPIRED";
+  created_at: string;
 };
 
 export type UserRow = {
