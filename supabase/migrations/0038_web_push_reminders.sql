@@ -41,6 +41,10 @@ create index if not exists push_notification_logs_cycle_idx
 alter table public.push_subscriptions enable row level security;
 alter table public.push_notification_logs enable row level security;
 
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+grant all on public.push_subscriptions to service_role;
+grant all on public.push_notification_logs to service_role;
+
 drop policy if exists "users can view own push subscriptions" on public.push_subscriptions;
 create policy "users can view own push subscriptions"
   on public.push_subscriptions for select

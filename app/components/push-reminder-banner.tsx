@@ -76,11 +76,24 @@ export function PushReminderBanner({ role, demoMode = false, compact = false }: 
         const data = (await res.json()) as {
           configured?: boolean;
           publicKey?: string | null;
+          dbReady?: boolean;
         };
 
         if (!data.configured || !data.publicKey) {
           if (!cancelled) {
             setConfigured(false);
+            setReady(true);
+          }
+          return;
+        }
+
+        if (data.dbReady === false) {
+          if (!cancelled) {
+            setConfigured(true);
+            setPublicKey(data.publicKey);
+            setSwError(
+              "Tabel push_subscriptions belum aktif di database Supabase ini. Jalankan kotak SQL Tabel Notif pada SQL Editor project Supabase Testing kamu, lalu muat ulang halaman.",
+            );
             setReady(true);
           }
           return;

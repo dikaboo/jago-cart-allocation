@@ -47,16 +47,21 @@ export async function GET() {
     .select("id", { count: "exact", head: true })
     .eq("user_id", profile.id);
 
-  // Graceful fallback if migration 0038 has not been applied yet
+  // Keep configured=true when VAPID is active so UI shows exact setup status instead of vanishing
   if (error) {
     return NextResponse.json(
-      { configured: false, publicKey: null, subscribedCount: 0 },
+      {
+        configured: true,
+        publicKey: vapid.publicKey,
+        dbReady: false,
+        subscribedCount: 0,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
 
   return NextResponse.json(
-    { configured: true, publicKey: vapid.publicKey, subscribedCount: count ?? 0 },
+    { configured: true, publicKey: vapid.publicKey, dbReady: true, subscribedCount: count ?? 0 },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

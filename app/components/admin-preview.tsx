@@ -17,6 +17,7 @@ import { AdminUsersWorkspace, type UserTabKey } from "./admin-users-workspace";
 import { AdminAllocationHistory, type AllocationHistoryRow } from "./admin-allocation-history";
 import { BrandMark } from "./brand-mark";
 import { LogoutButton } from "./logout-button";
+import { PushReminderBanner } from "./push-reminder-banner";
 import { RealtimeRefresh } from "./realtime-refresh";
 import styles from "./admin-preview.module.css";
 
@@ -536,7 +537,10 @@ export function AdminPreview(props: Props) {
                   ) : null}
                 </section>
 
-                {/* 2. Interactive Cart Summary Cards */}
+                {/* 2. Web Push Reminder Quick Card on Beranda */}
+                <PushReminderBanner role="ADMIN" demoMode={props.demoMode} />
+
+                {/* 3. Interactive Cart Summary Cards */}
                 <section aria-label="Ringkasan ketersediaan cart" className={styles.metricGrid}>
                   <button
                     type="button"
