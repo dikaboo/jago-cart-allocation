@@ -1190,7 +1190,7 @@
     display: none;
   }
   .mobileActiveTitle {
-    display: inline;
+    display: none;
   }
   .metricGrid {
     grid-template-columns: 1fr;

@@ -27,6 +27,7 @@ export function PushReminderBanner({ role, demoMode = false, compact = false }: 
   const [needsIosInstall, setNeedsIosInstall] = useState(false);
   const [supported, setSupported] = useState(true);
   const [subscribed, setSubscribed] = useState(false);
+  const [swError, setSwError] = useState<string | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; title: string; message: string } | null>(null);
@@ -70,16 +71,6 @@ export function PushReminderBanner({ role, demoMode = false, compact = false }: 
         return;
       }
 
-      if (!hasPushSupport) {
-        if (!cancelled) {
-          setSupported(false);
-          setReady(true);
-        }
-        return;
-      }
-
-      setPermissionDenied(Notification.permission === "denied");
-
       try {
         const res = await fetch("/api/push/subscribe");
         const data = (await res.json()) as {
@@ -95,13 +86,40 @@ export function PushReminderBanner({ role, demoMode = false, compact = false }: 
           return;
         }
 
-        const registration = await window.navigator.serviceWorker.register("/sw.js");
-        const existingSub = await registration.pushManager.getSubscription();
+        if (!hasPushSupport) {
+          if (!cancelled) {
+            setConfigured(true);
+            setSupported(false);
+            setSwError(
+              "Fitur notifikasi belum aktif di ikon ini. Matikan Vercel Authentication pada menu Deployment Protection di Vercel, hapus ikon Jago Cart lama di Home Screen, lalu pilih Tambah ke Layar Utama ulang dari Safari.",
+            );
+            setReady(true);
+          }
+          return;
+        }
+
+        setPermissionDenied(Notification.permission === "denied");
 
         if (!cancelled) {
           setConfigured(true);
           setPublicKey(data.publicKey);
-          setSubscribed(Boolean(existingSub));
+        }
+
+        try {
+          const registration = await window.navigator.serviceWorker.register("/sw.js");
+          const existingSub = await registration.pushManager.getSubscription();
+          if (!cancelled) {
+            setSubscribed(Boolean(existingSub));
+          }
+        } catch {
+          if (!cancelled) {
+            setSwError(
+              "Service Worker belum dapat dimuat (pastikan Vercel Authentication pada menu Deployment Protection sudah dimatikan, lalu pasang ulang ke Home Screen).",
+            );
+          }
+        }
+
+        if (!cancelled) {
           setReady(true);
         }
       } catch {
@@ -307,7 +325,7 @@ export function PushReminderBanner({ role, demoMode = false, compact = false }: 
     }
   }
 
-  if (!ready || !configured || !supported) return null;
+  if (!ready || !configured) return null;
 
   const roleHint =
     role === "ADMIN"
@@ -333,6 +351,10 @@ export function PushReminderBanner({ role, demoMode = false, compact = false }: 
               <strong>&ldquo;Tambah ke Layar Utama&rdquo; (Add to Home Screen)</strong>, kemudian buka Jago Cart dari
               layar utama untuk mengaktifkan bunyi pengingat.
             </p>
+          ) : swError ? (
+            <p className="muted" style={{ margin: "4px 0 0", color: "var(--status-wait-text)" }}>
+              {swError}
+            </p>
           ) : permissionDenied ? (
             <p className="muted" style={{ margin: "4px 0 0", color: "var(--status-danger-text)" }}>
               Izin notifikasi diblokir di pengaturan browser ini. Izinkan kembali melalui ikon gembok di bar alamat
@@ -346,7 +368,7 @@ export function PushReminderBanner({ role, demoMode = false, compact = false }: 
         </div>
       </div>
 
-      {!needsIosInstall && !permissionDenied ? (
+      {!needsIosInstall && !permissionDenied && supported && !swError ? (
         <div className="push-banner-actions">
           {subscribed ? (
             <>
