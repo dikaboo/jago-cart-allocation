@@ -12,7 +12,7 @@ type CreateSwapBody = {
 
 type RespondSwapBody = {
   requestId?: string;
-  decision?: "ACCEPT" | "REJECT" | "CANCEL";
+  decision?: "ACCEPT" | "ACCEPT_LEND" | "REJECT" | "CANCEL";
 };
 
 async function notifyUserViaPush(userId: string, title: string, body: string, tag: string) {
@@ -123,7 +123,7 @@ export async function PATCH(request: Request) {
   const requestId = optionalTrimmedString(parsed.body.requestId, 64);
   const decision = parsed.body.decision;
 
-  if (!requestId || !decision || !["ACCEPT", "REJECT", "CANCEL"].includes(decision)) {
+  if (!requestId || !decision || !["ACCEPT", "ACCEPT_LEND", "REJECT", "CANCEL"].includes(decision)) {
     return NextResponse.json({ error: "Permintaan respon tukar cart tidak valid." }, { status: 400 });
   }
 
@@ -142,7 +142,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: swapErrorMessage(error.message) }, { status: 400 });
   }
 
-  if (beforeSwap && (decision === "ACCEPT" || decision === "REJECT")) {
+  if (beforeSwap && (decision === "ACCEPT" || decision === "ACCEPT_LEND" || decision === "REJECT")) {
     const { data: carts } = await supabase
       .from("carts")
       .select("id, cart_number")
@@ -156,11 +156,18 @@ export async function PATCH(request: Request) {
         `Pertukaran disetujui kedua pihak. Untuk siklus ini kamu resmi memakai ${targetCartNum}.`,
         `jago-swap-res-${beforeSwap.id}`,
       );
+    } else if (decision === "ACCEPT_LEND") {
+      void notifyUserViaPush(
+        beforeSwap.requester_user_id,
+        "Pinjam Cart Disetujui!",
+        `Pemilik ${targetCartNum} libur besok dan meminjamkan unitnya untukmu pada siklus ini.`,
+        `jago-swap-res-${beforeSwap.id}`,
+      );
     } else {
       void notifyUserViaPush(
         beforeSwap.requester_user_id,
-        "Permintaan Tukar Cart Ditolak",
-        `Ajakan tukar ke ${targetCartNum} belum disetujui. Cart kamu tetap seperti semula.`,
+        "Permintaan Tukar/Pinjam Ditolak",
+        `Ajakan ke ${targetCartNum} belum disetujui. Cart kamu tetap seperti semula.`,
         `jago-swap-res-${beforeSwap.id}`,
       );
     }

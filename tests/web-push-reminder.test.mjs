@@ -442,14 +442,46 @@ test("0040_regular_home_carts_and_swaps locks home carts, swaps 1-day atomically
   assert.equal(holderMap.get(cart17), andi.userId);
   assert.equal(holderMap.get(cart42), budi.userId);
 
-  // 4. Unconfirmed home cart (Candra's BKS-099) opens freely to Daily rider during Daily window!
+  // 4. Test ACCEPT_LEND (Borrow cart from off-duty Regular owner):
+  // Suppose on a new cycle, Budi (BKS-042) borrows Candra's BKS-099 because Candra is off tomorrow!
+  const cycle2 = crypto.randomUUID();
+  await db.query(
+    `insert into public.allocation_cycles (id, allocation_date, status, regular_start, regular_end, daily_start, daily_end, finalization_time)
+     values ($1, '2099-05-02', 'REGULAR_OPEN', $2, $3, $4, $5, $6)`,
+    [cycle2, at(-30), at(60), at(90), at(180), at(900)],
+  );
+
+  // Even if Budi confirmed BKS-042 first, then asked Candra for BKS-099:
+  await asAuth(budi.authId);
+  await db.query("select * from public.allocate_cart($1, $2)", [cycle2, cart42]);
+  const { rows: lendReq } = await db.query(
+    "select public.create_cart_swap_request($1, $2, 'Pinjam cart ya, katanya besok libur') as id",
+    [cycle2, cart99],
+  );
+
+  // Candra approves with ACCEPT_LEND (Candra is off-duty!)
+  await asAuth(candra.authId);
+  const { rows: lendRes } = await db.query(
+    "select * from public.respond_cart_swap_request($1, 'ACCEPT_LEND')",
+    [lendReq[0].id],
+  );
+  assert.equal(lendRes[0].new_status, "ACCEPTED_LEND");
+
+  // Budi now holds BKS-099, Candra has NO allocation, AND Budi's BKS-042 is now FREE for Daily!
+  const { rows: cycle2Allocs } = await db.query(
+    "select user_id, cart_id from public.allocations where allocation_cycle_id = $1 and affected_at is null",
+    [cycle2],
+  );
+  assert.deepEqual(cycle2Allocs, [{ user_id: budi.userId, cart_id: cart99 }]);
+
+  // Move cycle2 into Daily window -> Daily rider Deni CAN now pick Budi's vacated BKS-042!
   await db.query(
     "update public.allocation_cycles set regular_start = $2, regular_end = $3, daily_start = $4, daily_end = $5, status = 'DAILY_OPEN' where id = $1",
-    [cycleId, at(-180), at(-60), at(-15), at(60)],
+    [cycle2, at(-180), at(-60), at(-15), at(60)],
   );
   await asAuth(deniDaily.authId);
-  const { rows: dailyPick } = await db.query("select * from public.allocate_cart($1, $2)", [cycleId, cart99]);
-  assert.equal(dailyPick[0].cart_number, "BKS-099");
+  const { rows: dailyPickVacated } = await db.query("select * from public.allocate_cart($1, $2)", [cycle2, cart42]);
+  assert.equal(dailyPickVacated[0].cart_number, "BKS-042");
 
   // 5. Resign handling: deactivating Andi automatically detaches BKS-017 so a new Regular rider can take over!
   await db.query("update public.users set status = 'INACTIVE' where id = $1", [andi.userId]);

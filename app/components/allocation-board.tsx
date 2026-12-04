@@ -410,7 +410,10 @@ export function AllocationBoard({
     }
   }
 
-  async function respondSwap(swap: SwapRequestRow, decision: "ACCEPT" | "REJECT" | "CANCEL") {
+  async function respondSwap(
+    swap: SwapRequestRow,
+    decision: "ACCEPT" | "ACCEPT_LEND" | "REJECT" | "CANCEL",
+  ) {
     if (swapBusy) return;
     setSwapBusy(true);
     setError("");
@@ -420,7 +423,15 @@ export function AllocationBoard({
         setDemoSwaps((prev) =>
           prev.map((s) =>
             s.id === swap.id
-              ? { ...s, status: decision === "ACCEPT" ? "ACCEPTED" : decision === "REJECT" ? "REJECTED" : "CANCELLED" }
+              ? {
+                  ...s,
+                  status:
+                    decision === "ACCEPT" || decision === "ACCEPT_LEND"
+                      ? "ACCEPTED"
+                      : decision === "REJECT"
+                        ? "REJECTED"
+                        : "CANCELLED",
+                }
               : s,
           ),
         );
@@ -433,19 +444,25 @@ export function AllocationBoard({
             status: "ALLOCATED",
             user_name: "Kamu",
           });
+        } else if (decision === "ACCEPT_LEND") {
+          setOptimisticAllocation(null);
         }
         setToast({
           type: "success",
           title:
             decision === "ACCEPT"
               ? "Tukar cart disetujui! (Demo)"
-              : decision === "REJECT"
-                ? "Ajakan tukar ditolak"
-                : "Pengajuan dibatalkan",
+              : decision === "ACCEPT_LEND"
+                ? "Cart berhasil dipinjamkan! (Demo)"
+                : decision === "REJECT"
+                  ? "Ajakan ditolak"
+                  : "Pengajuan dibatalkan",
           message:
             decision === "ACCEPT"
-              ? `Untuk siklus besok kamu resmi memakai ${swap.requester_cart_number ?? "cart tukaran"} (berlaku 1 hari).`
-              : "Status cart kamu tetap tidak berubah.",
+              ? `Untuk siklus besok kamu memakai ${swap.requester_cart_number ?? "cart tukaran"} (berlaku 1 hari).`
+              : decision === "ACCEPT_LEND"
+                ? `${swap.requester_user_name ?? "Mitra"} memakai ${swap.target_cart_number ?? "cart kamu"} besok, kamu tercatat libur, dan ${swap.requester_cart_number ?? "cart asal"} bebas untuk anak Daily.`
+                : "Status cart kamu tetap tidak berubah.",
         });
         return;
       }
@@ -457,7 +474,7 @@ export function AllocationBoard({
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) {
-        setToast({ type: "error", title: "Gagal memproses tukar cart", message: result.error ?? "Coba lagi." });
+        setToast({ type: "error", title: "Gagal memproses permintaan", message: result.error ?? "Coba lagi." });
         return;
       }
 
@@ -467,13 +484,17 @@ export function AllocationBoard({
         title:
           decision === "ACCEPT"
             ? "Tukar cart berhasil!"
-            : decision === "REJECT"
-              ? "Ajakan tukar ditolak"
-              : "Pengajuan dibatalkan",
+            : decision === "ACCEPT_LEND"
+              ? "Cart dipinjamkan (Kamu Libur Besok)"
+              : decision === "REJECT"
+                ? "Ajakan ditolak"
+                : "Pengajuan dibatalkan",
         message:
           decision === "ACCEPT"
-            ? `Pertukaran sah untuk siklus ini. Besok malam kembali ke cart pegangan masing-masing.`
-            : "Tidak ada perubahan pada cart kamu.",
+            ? "Pertukaran sah untuk siklus ini. Besok malam kembali ke cart pegangan masing-masing."
+            : decision === "ACCEPT_LEND"
+              ? "Unit dipinjamkan untuk 1 hari ini dan cart asal peminjam tetap terbuka untuk sesi Daily."
+              : "Tidak ada perubahan pada cart kamu.",
       });
       router.refresh();
     } catch {
@@ -500,14 +521,14 @@ export function AllocationBoard({
           <div key={swap.id} className="swap-banner swap-banner-incoming" role="region" aria-label="Permintaan tukar cart">
             <div>
               <p className="eyebrow" style={{ color: "var(--status-wait-text)", marginBottom: 4 }}>
-                🔄 AJAKAN TUKAR CART 1 HARI (BUTUH PERSETUJUANMU)
+                🔄 AJAKAN TUKAR / PINJAM CART 1 HARI
               </p>
               <strong style={{ fontSize: 14.5, display: "block", marginBottom: 4 }}>
-                {reqName} mengajak menukar <span className="tabular">{reqCartNum}</span> ↔{" "}
-                <span className="tabular">{tgtCartNum}</span> milikmu
+                {reqName} ({reqCartNum}) ingin memakai <span className="tabular">{tgtCartNum}</span> milikmu
               </strong>
               <p className="muted" style={{ margin: 0 }}>
-                Khusus pemakaian siklus ini saja (besok malam kembali ke cart pegangan tetap masing-masing).
+                Pilih <strong>Tukar Pakai</strong> bila kamu juga jalan besok, atau <strong>Pinjamkan Saja</strong> bila
+                kamu libur besok (supaya {reqCartNum} tetap kosong untuk anak Daily).
                 {swap.note ? (
                   <>
                     <br />
@@ -527,11 +548,19 @@ export function AllocationBoard({
               </button>
               <button
                 type="button"
+                className="btn-secondary"
+                disabled={swapBusy}
+                onClick={() => void respondSwap(swap, "ACCEPT_LEND")}
+              >
+                Pinjamkan (Saya Libur)
+              </button>
+              <button
+                type="button"
                 className="btn-primary"
                 disabled={swapBusy}
                 onClick={() => void respondSwap(swap, "ACCEPT")}
               >
-                {swapBusy ? "Memproses..." : `Setujui Tukar (${reqCartNum})`}
+                {swapBusy ? "Memproses..." : `Tukar Pakai (${reqCartNum})`}
               </button>
             </div>
           </div>
@@ -837,18 +866,19 @@ export function AllocationBoard({
               ⇄
             </div>
             <div className="confirm-content">
-              <p className="eyebrow">AJUKAN TUKAR CART (1 HARI)</p>
+              <p className="eyebrow">TUKAR ATAU PINJAM CART (1 HARI)</p>
               <h3 id="swap-modal-title">
-                Tukar {myEffectiveSwapCart.cart_number} ↔ {swapTargetCart.cart_number}?
+                Ajukan ke {swapTargetCart.cart_number} (Cartmu: {myEffectiveSwapCart.cart_number})?
               </h3>
               <p style={{ marginBottom: 14 }}>
-                Ajakan tukar akan dikirim ke{" "}
+                Permintaan akan dikirim ke{" "}
                 <strong>
                   {allocationByCart.get(swapTargetCart.id)?.user_name ??
                     swapTargetCart.assigned_user_name ??
                     "pemilik cart"}
                 </strong>
-                . Pertukaran baru sah setelah disetujui kedua belah pihak dan hanya berlaku untuk siklus besok.
+                . Pemilik dapat memilih <strong>Tukar Pakai</strong> (bila sama-sama jalan) atau{" "}
+                <strong>Pinjamkan Saja</strong> (bila dia libur besok).
               </p>
 
               <label

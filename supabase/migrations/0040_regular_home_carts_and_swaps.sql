@@ -349,6 +349,9 @@ create table if not exists public.cart_swap_requests (
   status text not null default 'PENDING' check (
     status in ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED', 'EXPIRED')
   ),
+  resolution_mode text check (
+    resolution_mode is null or resolution_mode in ('SWAP', 'LEND_OFFDAY')
+  ),
   created_at timestamptz not null default now(),
   responded_at timestamptz
 );
@@ -584,7 +587,7 @@ $$;
 revoke all on function public.create_cart_swap_request(uuid, uuid, text) from public;
 grant execute on function public.create_cart_swap_request(uuid, uuid, text) to authenticated;
 
--- Respond to Swap Request RPC ('ACCEPT', 'REJECT', 'CANCEL')
+-- Respond to Swap Request RPC ('ACCEPT', 'ACCEPT_LEND', 'REJECT', 'CANCEL')
 create or replace function public.respond_cart_swap_request(
   p_request_id uuid,
   p_decision text
@@ -607,7 +610,7 @@ declare
   v_tgt_alloc_id uuid;
   v_decision text := upper(btrim(coalesce(p_decision, '')));
 begin
-  if v_decision not in ('ACCEPT', 'REJECT', 'CANCEL') then
+  if v_decision not in ('ACCEPT', 'ACCEPT_LEND', 'REJECT', 'CANCEL') then
     raise exception 'INVALID_SWAP_DECISION';
   end if;
 
@@ -702,18 +705,20 @@ begin
   select id, cart_number, status, assigned_user_id into v_tgt_cart
   from public.carts where id = v_swap.target_cart_id;
 
-  if v_req_cart.status <> 'ACTIVE' or v_tgt_cart.status <> 'ACTIVE' then
+  if v_tgt_cart.status <> 'ACTIVE' or (v_decision = 'ACCEPT' and v_req_cart.status <> 'ACTIVE') then
     raise exception 'CART_UNAVAILABLE';
   end if;
 
   -- Verify neither cart has been taken by a third party AND neither participant switched carts
-  if exists (
-    select 1 from public.allocations
-    where allocation_cycle_id = v_swap.allocation_cycle_id
-      and cart_id = v_swap.requester_cart_id
-      and status in ('ALLOCATED', 'FINAL')
-      and affected_at is null
-      and user_id <> v_swap.requester_user_id
+  if (
+    v_decision = 'ACCEPT' and exists (
+      select 1 from public.allocations
+      where allocation_cycle_id = v_swap.allocation_cycle_id
+        and cart_id = v_swap.requester_cart_id
+        and status in ('ALLOCATED', 'FINAL')
+        and affected_at is null
+        and user_id <> v_swap.requester_user_id
+    )
   ) or exists (
     select 1 from public.allocations
     where allocation_cycle_id = v_swap.allocation_cycle_id
@@ -740,29 +745,39 @@ begin
   end if;
 
   -- Archive any existing active allocations for both riders in this cycle so history stays intact
+  -- (For ACCEPT_LEND, this also releases requester's original cart so Daily riders can use it!)
   update public.allocations
   set
     affected_at = now(),
-    affected_reason = 'MUTUAL_CART_SWAP'
+    affected_reason = case when v_decision = 'ACCEPT_LEND' then 'CART_BORROW_OFFDAY' else 'MUTUAL_CART_SWAP' end
   where allocation_cycle_id = v_swap.allocation_cycle_id
     and user_id in (v_swap.requester_user_id, v_swap.target_user_id)
     and status in ('ALLOCATED', 'FINAL')
     and affected_at is null;
 
-  -- Insert the two swapped allocations for this cycle ONLY (home carts remain unchanged for tomorrow!)
+  -- Requester always receives target_cart_id for this cycle
   insert into public.allocations (allocation_cycle_id, cart_id, user_id, allocation_type)
   values (v_swap.allocation_cycle_id, v_swap.target_cart_id, v_swap.requester_user_id, 'REGULAR')
   returning id into v_req_alloc_id;
 
-  insert into public.allocations (allocation_cycle_id, cart_id, user_id, allocation_type)
-  values (v_swap.allocation_cycle_id, v_swap.requester_cart_id, v_swap.target_user_id, 'REGULAR')
-  returning id into v_tgt_alloc_id;
+  -- Only allocate requester_cart_id to target if target is ALSO working tomorrow ('ACCEPT' swap);
+  -- when 'ACCEPT_LEND' (target is off tomorrow), target stays unallocated and requester_cart_id stays FREE for Daily!
+  if v_decision = 'ACCEPT' then
+    insert into public.allocations (allocation_cycle_id, cart_id, user_id, allocation_type)
+    values (v_swap.allocation_cycle_id, v_swap.requester_cart_id, v_swap.target_user_id, 'REGULAR')
+    returning id into v_tgt_alloc_id;
+  else
+    v_tgt_alloc_id := null;
+  end if;
 
   update public.cart_swap_requests
-  set status = 'ACCEPTED', responded_at = now()
+  set
+    status = 'ACCEPTED',
+    resolution_mode = case when v_decision = 'ACCEPT_LEND' then 'LEND_OFFDAY' else 'SWAP' end,
+    responded_at = now()
   where id = p_request_id;
 
-  -- Auto-cancel any other pending swap requests involving these users or carts in this cycle
+  -- Auto-cancel any other pending swap requests involving these users or target cart in this cycle
   update public.cart_swap_requests
   set status = 'CANCELLED', responded_at = now()
   where allocation_cycle_id = v_swap.allocation_cycle_id
@@ -771,8 +786,8 @@ begin
     and (
       requester_user_id in (v_swap.requester_user_id, v_swap.target_user_id)
       or target_user_id in (v_swap.requester_user_id, v_swap.target_user_id)
-      or requester_cart_id in (v_swap.requester_cart_id, v_swap.target_cart_id)
-      or target_cart_id in (v_swap.requester_cart_id, v_swap.target_cart_id)
+      or target_cart_id = v_swap.target_cart_id
+      or (v_decision = 'ACCEPT' and (requester_cart_id = v_swap.requester_cart_id or target_cart_id = v_swap.requester_cart_id))
     );
 
   insert into public.audit_logs (
@@ -785,22 +800,24 @@ begin
   )
   values (
     v_actor.id,
-    'CART_SWAP_ACCEPTED',
+    case when v_decision = 'ACCEPT_LEND' then 'CART_LOANED_FOR_CYCLE' else 'CART_SWAP_ACCEPTED' end,
     'CART_SWAP',
     v_swap.id,
     jsonb_build_object(
       'cycle_id', v_swap.allocation_cycle_id,
+      'mode', case when v_decision = 'ACCEPT_LEND' then 'LEND_OFFDAY' else 'SWAP' end,
       'requester_user_id', v_swap.requester_user_id,
       'requester_new_cart', v_tgt_cart.cart_number,
       'target_user_id', v_swap.target_user_id,
-      'target_new_cart', v_req_cart.cart_number,
+      'target_new_cart', case when v_decision = 'ACCEPT' then v_req_cart.cart_number else null end,
+      'released_cart_for_daily', case when v_decision = 'ACCEPT_LEND' then v_req_cart.cart_number else null end,
       'requester_allocation_id', v_req_alloc_id,
       'target_allocation_id', v_tgt_alloc_id
     ),
     jsonb_build_object('source', 'swap_rpc')
   );
 
-  return query select v_swap.id, 'ACCEPTED'::text;
+  return query select v_swap.id, (case when v_decision = 'ACCEPT_LEND' then 'ACCEPTED_LEND' else 'ACCEPTED' end)::text;
 end;
 $$;
 
