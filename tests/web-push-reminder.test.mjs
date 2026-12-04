@@ -241,3 +241,77 @@ test("0038_web_push_reminders migration is additive and deduplicates by target_t
   );
   assert.equal(rows[0].cnt, 2);
 });
+
+test("0039_default_schedule_1800_2130 creates and restores 18:00–21:00 Regular & 21:30–23:00 Daily", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create role service_role;
+    create schema auth;
+    create table auth.users (id uuid primary key, email text);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+    $$;
+  `);
+
+  for (const name of [
+    "0001_initial_schema",
+    "0002_auth_rls",
+    "0020_next_operating_day_schedule",
+    "0039_default_schedule_1800_2130",
+  ]) {
+    const sql = await readFile(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), "utf8");
+    await db.exec(sql.replace("create extension if not exists pgcrypto;", ""));
+  }
+
+  const adminAuthId = crypto.randomUUID();
+  const adminId = crypto.randomUUID();
+  await db.query("insert into auth.users (id) values ($1)", [adminAuthId]);
+  await db.query(
+    "insert into public.users (id, employee_id, name, role, status, auth_user_id) values ($1, 'adm1', 'Admin', 'ADMIN', 'ACTIVE', $2)",
+    [adminId, adminAuthId],
+  );
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [adminAuthId]);
+
+  const { rows: created } = await db.query("select public.ensure_next_allocation_cycle() as id");
+  const cycleId = created[0].id;
+
+  const { rows: check1 } = await db.query(
+    `select
+      to_char(timezone('Asia/Jakarta', regular_start), 'HH24:MI') as reg_start,
+      to_char(timezone('Asia/Jakarta', regular_end), 'HH24:MI') as reg_end,
+      to_char(timezone('Asia/Jakarta', daily_start), 'HH24:MI') as daily_start,
+      to_char(timezone('Asia/Jakarta', daily_end), 'HH24:MI') as daily_end
+     from public.allocation_cycles where id = $1`,
+    [cycleId],
+  );
+  assert.deepEqual(check1[0], {
+    reg_start: "18:00",
+    reg_end: "21:00",
+    daily_start: "21:30",
+    daily_end: "23:00",
+  });
+
+  // Override then RESTORE_NORMAL
+  await db.query("select public.set_cycle_override($1, 'OPEN_REGULAR_NOW')", [cycleId]);
+  await db.query("select public.set_cycle_override($1, 'RESTORE_NORMAL')", [cycleId]);
+
+  const { rows: check2 } = await db.query(
+    `select
+      to_char(timezone('Asia/Jakarta', regular_start), 'HH24:MI') as reg_start,
+      to_char(timezone('Asia/Jakarta', regular_end), 'HH24:MI') as reg_end,
+      to_char(timezone('Asia/Jakarta', daily_start), 'HH24:MI') as daily_start,
+      to_char(timezone('Asia/Jakarta', daily_end), 'HH24:MI') as daily_end
+     from public.allocation_cycles where id = $1`,
+    [cycleId],
+  );
+  assert.deepEqual(check2[0], {
+    reg_start: "18:00",
+    reg_end: "21:00",
+    daily_start: "21:30",
+    daily_end: "23:00",
+  });
+});

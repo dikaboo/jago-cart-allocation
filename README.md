@@ -41,10 +41,11 @@ Dashboard transparan untuk semua user yang sudah login: Regular dan Daily dapat 
 
 Penghapusan user dari dashboard Admin bersifat revoke access: profile dan riwayat allocation dipertahankan untuk konsistensi audit, status menjadi `INACTIVE`, dan akun Auth dihapus setelah akses database berhasil dicabut.
 
-Setelah migration `0007_automatic_allocation_cycle.sql` dijalankan, dashboard otomatis memastikan satu cycle untuk tanggal berikutnya tersedia. Window MVP:
+Setelah migration `0007_automatic_allocation_cycle.sql` (dan pembaruan jadwal di `0039_default_schedule_1800_2130.sql`) dijalankan, dashboard otomatis memastikan satu cycle untuk tanggal berikutnya tersedia. Jadwal operasional standar:
 
-- `REGULAR`: 20:00–22:00 WIB.
-- `DAILY`: 22:00–23:00 WIB.
+- `REGULAR`: 18:00–21:00 WIB.
+- `REPLACEMENT` (otomatis bila ada cart terdampak): 21:00–21:30 WIB.
+- `DAILY`: 21:30–23:00 WIB.
 - Setelah tersimpan, user tidak bisa mengganti cart pada cycle yang sama.
 
 Untuk menjalankan migration secara manual di Supabase, buka SQL Editor, pilih **New query**, paste isi migration secara berurutan, lalu klik **Run**. Setelah itu refresh dashboard lokal. Migration `0013_admin_manual_cycle_reset.sql` dan `0014_reset_current_cycle_allocations.sql` menambahkan tombol Admin untuk mengosongkan allocation pada cycle yang sama; snapshot allocation lama tetap disimpan di audit log. Migration `0015_allocation_history_view.sql` menambahkan riwayat allocation Admin.

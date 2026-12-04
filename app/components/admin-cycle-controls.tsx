@@ -64,7 +64,7 @@ const actions: Array<{ action: CycleAction; label: string; className?: string; c
     action: "RESTORE_NORMAL",
     label: "Kembalikan jadwal normal",
     className: "admin-action-muted",
-    confirmation: "Kembalikan ke jadwal normal 20.00–22.00 WIB (Regular) dan 22.00–23.00 WIB (Daily)?",
+    confirmation: "Kembalikan ke jadwal normal 18.00–21.00 WIB (Regular) dan 21.30–23.00 WIB (Daily)?",
   },
   {
     action: "CLOSE_NOW",
