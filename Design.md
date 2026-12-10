@@ -98,29 +98,30 @@ Misalkan terdapat sesi replacement terbuka pukul `21.00–21.30 WIB`. Jika admin
 
 ## 4. Bahasa Visual & Design Tokens
 
-Palet warna dirancang menggunakan nuansa **Forest Slate & Warm Neutral** agar kontras teks tajam di siang hari namun tetap teduh bagi mata saat pemantauan malam hari.
+Palet warna dirancang menggunakan nuansa hangat khas identitas brand kopi **Warm Jago Roastery (Oat Crema, Roasted Espresso, & Terracotta)** agar hangat dari halaman kartu akses (`/login`) hingga workspace operasional, dengan warna status **Tersedia** tetap memakai hijau daun kopi kontras tinggi agar mudah dipindai cepat saat sesi malam.
 
 ### Token Warna (`CSS Variables`)
 
 | Kategori | Token | Nilai Hex | Penggunaan |
 | :--- | :--- | :--- | :--- |
-| **Permukaan** | `--bg-canvas` | `#F6F7F5` | Latar belakang utama aplikasi |
-| | `--bg-sidebar` | `#ECEEEA` | Navigasi samping desktop |
-| | `--bg-surface` | `#FFFFFF` | Panel kartu, tabel, dan *slide-over drawer* |
-| | `--bg-subtle` | `#F9FAF8` | Hover baris tabel & latar sub-bagian form |
-| | `--bg-header` | `#202620` | Topbar identitas depot |
-| | `--border-subtle` | `#DCE1DA` | Garis pemisah panel dan *divider* tabel |
-| | `--border-strong` | `#B8C2B5` | Hover input dan batas kontrol aktif |
-| **Tipografi** | `--text-primary` | `#202620` | Judul, angka utama, nama pengguna |
-| | `--text-secondary`| `#536050` | Label kolom, metadata waktu, teks bantu |
-| | `--text-muted` | `#748071` | Placeholder dan keterangan non-aktif |
-| **Aksi** | `--action-primary`| `#26372D` | Tombol utama (teks `#FFFFFF`), hover `#1B2820` |
-| | `--action-link` | `#236649` | Tautan aksi, indikator aktif, focus ring `#23664933` |
-| **Semantik** | `--status-avail` | `#14533C` di `#E3F5EC` | Badge **Tersedia** / sesi sedang aktif (border `#B5E2CC`) |
-| | `--status-alloc` | `#2D4A6A` di `#EBF2FA` | Badge **Terisi** (netral informatif, tidak menyaingi aksi) |
-| | `--status-wait` | `#7C4D0B` di `#FEF5E4` | Badge **Menunggu verifikasi** / pengingat `< 15 mnt` |
-| | `--status-done` | `#475247` di `#EEF0ED` | Badge **Selesai** / siklus lampau |
-| | `--status-danger` | `#A62626` di `#FDF0F0` | **Tidak tersedia**, cart terdampak, aksi hapus/berisiko |
+| **Permukaan** | `--bg-canvas` | `#F6F1EA` | Latar belakang utama aplikasi (*Warm Oat Crema*) |
+| | `--bg-sidebar` | `#EDE5DA` | Navigasi samping desktop (*Toasted Almond*) |
+| | `--bg-surface` | `#FDFBF8` | Panel kartu, tabel, dan *slide-over drawer* (*Warm Ivory*) |
+| | `--bg-subtle` | `#F8F3EC` | Hover baris tabel & latar sub-bagian form |
+| | `--bg-header` | `#231A16` | Topbar identitas depot (*Roasted Espresso*) |
+| | `--border-subtle` | `#E2D7C8` | Garis pemisah panel dan *divider* tabel |
+| | `--border-strong` | `#C7B8A5` | Hover input dan batas kontrol aktif |
+| **Tipografi** | `--text-primary` | `#231A16` | Judul, angka utama, nama pengguna |
+| | `--text-secondary`| `#66554B` | Label kolom, metadata waktu, teks bantu |
+| | `--text-muted` | `#8A776B` | Placeholder dan keterangan non-aktif |
+| **Aksi** | `--action-primary`| `#231A16` | Tombol utama (teks `#FFFFFF`), hover `#382922` |
+| | `--action-accent` | `#C85A32` | Aksen brand Jago Terracotta (kartu akses & sorotan aktif) |
+| | `--action-link` | `#A64623` | Tautan aksi, indikator aktif, focus ring `rgba(200,90,50,0.24)` |
+| **Semantik** | `--status-avail` | `#14533C` di `#E3F4EB` | Badge **Tersedia** / sesi sedang aktif (border `#ADDBC4`) |
+| | `--status-alloc` | `#7A371D` di `#FBEEE7` | Badge **Terisi** / unit teralokasi (border `#ECC7B4`) |
+| | `--status-wait` | `#7C4A0A` di `#FDF3E1` | Badge **Menunggu verifikasi** / pengingat `< 15 mnt` |
+| | `--status-done` | `#594B42` di `#EFE8DF` | Badge **Selesai** / siklus lampau |
+| | `--status-danger` | `#9E2828` di `#FCEEEE` | **Tidak tersedia**, cart terdampak, aksi hapus/berisiko |
 
 ### Tipografi, Spasi & Ukuran Komponen
 - **Font Keluarga:** Gunakan `Plus Jakarta Sans` atau `Inter` (fallback `-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`) untuk antarmuka, dipadukan font monospace (`JetBrains Mono` / `ui-monospace`) khusus untuk nomor cart (`BKS-017`), Talenta ID, dan jam.

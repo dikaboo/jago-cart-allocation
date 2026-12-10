@@ -17,9 +17,9 @@ export async function GET(request: Request) {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "#202620",
+          background: "#231A16",
           borderRadius: radius,
-          color: "#F6F7F5",
+          color: "#FAF6F0",
           fontWeight: 800,
           fontSize,
           letterSpacing: "-0.04em",
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: "#7CE0B3",
+            color: "#E59572",
           }}
         >
           JC
@@ -40,6 +40,9 @@ export async function GET(request: Request) {
     {
       width: size,
       height: size,
+      headers: {
+        "Cache-Control": "public, max-age=604800, immutable",
+      },
     },
   );
 }

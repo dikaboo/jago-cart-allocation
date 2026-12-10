@@ -1,54 +1,56 @@
 :root {
-  /* Surfaces */
-  --bg-canvas: #f6f7f5;
-  --bg-sidebar: #eceeea;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f9faf8;
-  --bg-header: #202620;
+  /* Surfaces — Warm Jago Coffee Roastery Palette */
+  --bg-canvas: #f6f1ea;
+  --bg-sidebar: #ede5da;
+  --bg-surface: #fdfbf8;
+  --bg-subtle: #f8f3ec;
+  --bg-header: #231a16;
 
   /* Borders */
-  --border-subtle: #dce1da;
-  --border-strong: #b8c2b5;
+  --border-subtle: #e2d7c8;
+  --border-strong: #c7b8a5;
 
   /* Typography */
-  --text-primary: #202620;
-  --text-secondary: #536050;
-  --text-muted: #748071;
+  --text-primary: #231a16;
+  --text-secondary: #66554b;
+  --text-muted: #8a776b;
 
   /* Actions */
-  --action-primary: #26372d;
-  --action-primary-hover: #1b2820;
-  --action-link: #236649;
-  --focus-ring: rgba(35, 102, 73, 0.22);
+  --action-primary: #231a16;
+  --action-primary-hover: #382922;
+  --action-accent: #c85a32;
+  --action-accent-hover: #b24c27;
+  --action-link: #a64623;
+  --focus-ring: rgba(200, 90, 50, 0.24);
 
-  /* Semantic Status */
+  /* Semantic Status (Cart availability kept razor-sharp botanical green) */
   --status-avail-text: #14533c;
-  --status-avail-bg: #e3f5ec;
-  --status-avail-border: #b5e2cc;
+  --status-avail-bg: #e3f4eb;
+  --status-avail-border: #addbc4;
 
-  --status-alloc-text: #2d4a6a;
-  --status-alloc-bg: #ebf2fa;
-  --status-alloc-border: #cbddf0;
+  --status-alloc-text: #7a371d;
+  --status-alloc-bg: #fbeee7;
+  --status-alloc-border: #ecc7b4;
 
-  --status-wait-text: #7c4d0b;
-  --status-wait-bg: #fef5e4;
-  --status-wait-border: #f2d59b;
+  --status-wait-text: #7c4a0a;
+  --status-wait-bg: #fdf3e1;
+  --status-wait-border: #efd199;
 
-  --status-done-text: #475247;
-  --status-done-bg: #eef0ed;
-  --status-done-border: #d5dbd3;
+  --status-done-text: #594b42;
+  --status-done-bg: #efe8df;
+  --status-done-border: #dcd1c3;
 
-  --status-danger-text: #a62626;
-  --status-danger-bg: #fdf0f0;
-  --status-danger-border: #f2c4c4;
+  --status-danger-text: #9e2828;
+  --status-danger-bg: #fceeee;
+  --status-danger-border: #efc2c2;
 
-  /* Legacy aliases kept harmonious with Forest Slate */
+  /* Legacy aliases harmonized with Warm Jago Roastery */
   --ink: var(--text-primary);
   --muted: var(--text-secondary);
   --line: var(--border-subtle);
   --surface: var(--bg-surface);
   --background: var(--bg-canvas);
-  --blue: #236649;
+  --blue: #a64623;
   --green: #147a55;
   --red: #be2e2e;
 
@@ -57,9 +59,9 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Elevation */
-  --shadow-card: 0 1px 3px rgba(26, 35, 25, 0.04), 0 1px 2px rgba(26, 35, 25, 0.03);
-  --shadow-elevated: 0 12px 32px rgba(20, 28, 20, 0.08);
-  --shadow-overlay: 0 22px 54px rgba(18, 25, 18, 0.2);
+  --shadow-card: 0 1px 3px rgba(35, 26, 22, 0.05), 0 1px 2px rgba(35, 26, 22, 0.03);
+  --shadow-elevated: 0 14px 34px rgba(35, 26, 22, 0.1);
+  --shadow-overlay: 0 24px 56px rgba(28, 20, 16, 0.24);
 
   /* Motion */
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
@@ -281,8 +283,8 @@ button:not(:disabled):active {
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: #2c382f;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #362822;
+  border: 1px solid rgba(250, 246, 240, 0.14);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -291,7 +293,7 @@ button:not(:disabled):active {
 .brand-mark-light {
   background: var(--bg-header);
   border-color: var(--bg-header);
-  box-shadow: 0 4px 12px rgba(32, 38, 32, 0.14);
+  box-shadow: 0 4px 12px rgba(35, 26, 22, 0.16);
 }
 
 .brand-lockup-text {
@@ -313,7 +315,7 @@ button:not(:disabled):active {
 
 .brand-depot {
   font-size: 13px;
-  color: #ced6cc;
+  color: #d8c9bc;
   font-weight: 500;
 }
 
@@ -584,7 +586,7 @@ button:not(:disabled):active {
   padding: 18px 20px;
   border-radius: 12px;
   border: 1px solid var(--status-avail-border);
-  background: linear-gradient(135deg, #ebf9f1 0%, #f7fcf9 100%);
+  background: linear-gradient(135deg, #e8f5ee 0%, #fcf9f4 100%);
   animation: fade-lift-in var(--dur-normal) var(--ease-out-expo);
 }
 
@@ -605,8 +607,8 @@ button:not(:disabled):active {
   margin-bottom: 18px;
   padding: 18px 20px;
   border-radius: 12px;
-  border: 1px solid #c2d9cb;
-  background: linear-gradient(135deg, #f3faf6 0%, #ffffff 100%);
+  border: 1px solid #e4c9b6;
+  background: linear-gradient(135deg, #fbf1e8 0%, #fdfbf8 100%);
   box-shadow: var(--shadow-card);
   animation: fade-lift-in var(--dur-normal) var(--ease-out-expo);
 }
@@ -1878,13 +1880,13 @@ button:not(:disabled):active {
   text-align: center;
 }
 
-/* ─── Auth Screens (/login, /signup, /onboarding, /forgot-password) ─────── */
+/* ─── Auth Screens (/signup, /onboarding, /forgot-password) ─────────────── */
 .auth-shell {
   display: grid;
   min-height: 100vh;
   place-items: center;
   padding: 24px 16px;
-  background: radial-gradient(circle at 50% 0%, #eef2ec 0%, var(--bg-canvas) 62%);
+  background: radial-gradient(circle at 50% 0%, #efe6d9 0%, var(--bg-canvas) 64%);
 }
 
 .auth-card {
@@ -2155,6 +2157,705 @@ button:not(:disabled):active {
   font-size: 26px;
 }
 
+/* ─── Warm Jago Coffee Editorial & Physical 3D ID Card (/login) ──────────── */
+.jago-entry {
+  position: relative;
+  min-height: 100vh;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+}
+
+.jago-entry-contour {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  opacity: 0.34;
+}
+
+.jago-entry-topbar {
+  position: relative;
+  z-index: 10;
+  border-bottom: 1px solid var(--border-subtle);
+  background: #f1e9de;
+}
+
+.jago-entry-topbar-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 13px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.jago-entry-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.jago-entry-brand-copy strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.jago-entry-brand-copy span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.jago-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.jago-pwa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid #dbd0c0;
+  background: #faf6f0;
+  color: #3d2f28;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color var(--dur-instant) ease, border-color var(--dur-instant) ease;
+}
+
+.jago-pwa-btn:hover {
+  background: #fdfbf8;
+  border-color: var(--border-strong);
+}
+
+.jago-clock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  background: var(--bg-header);
+  color: #f5efe6;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.jago-clock-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #d96b43;
+}
+
+.jago-entry-main {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 24px 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.9fr);
+  gap: 40px;
+  align-items: center;
+}
+
+/* Left Column: Warm Coffee Brand Story */
+.jago-story {
+  padding-top: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.jago-roast-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #dfd3c2;
+  background: #faf6f0;
+  color: #8c4227;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.jago-story-title {
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.14;
+  font-weight: 800;
+  letter-spacing: -0.032em;
+  color: var(--text-primary);
+}
+
+.jago-story-lead {
+  margin: 0;
+  max-width: 540px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.jago-cart-showcase {
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid #e2d7c7;
+  background: #faf6f0;
+  box-shadow: var(--shadow-card);
+}
+
+.jago-cart-showcase-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.jago-cart-svg {
+  flex-shrink: 0;
+}
+
+.jago-shift-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8c4227;
+  margin-bottom: 3px;
+}
+
+.jago-shift-heading {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.jago-shift-copy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.52;
+  color: #63534a;
+}
+
+.jago-shift-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #eae0d3;
+}
+
+.jago-shift-tab {
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid #dfd3c2;
+  background: #f3ece1;
+  color: #3d2f28;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-instant) ease,
+    border-color var(--dur-instant) ease,
+    color var(--dur-instant) ease;
+}
+
+.jago-shift-tab:hover {
+  background: #ede3d5;
+}
+
+.jago-shift-tab.is-active {
+  background: var(--bg-header);
+  border-color: var(--bg-header);
+  color: #faf6f0;
+}
+
+.jago-shift-tab-time {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.jago-shift-tab-label {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+/* Right Column: Physical Hanging 3D Jagoan ID Card */
+.jago-id-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: start;
+}
+
+.jago-id-scene {
+  width: min(100%, 384px);
+  perspective: 1500px;
+}
+
+.jago-id-rig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: top center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jago-id-rig {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform: rotateZ(var(--rig-rz, 0deg)) rotateX(var(--rig-rx, 0deg)) rotateY(var(--rig-ry, 0deg));
+  }
+}
+
+/* Woven Fabric Lanyard & Brushed Metal Clasp */
+.jago-lanyard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+.jago-lanyard-strap {
+  position: relative;
+  width: 32px;
+  height: 44px;
+  border-left: 1px solid #18110e;
+  border-right: 1px solid #18110e;
+  background: repeating-linear-gradient(
+    45deg,
+    #231a16,
+    #231a16 4px,
+    #2f231e 4px,
+    #2f231e 8px
+  );
+}
+
+.jago-lanyard-stitch {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  height: 2px;
+  background: var(--action-accent);
+}
+
+.jago-lanyard-bar {
+  width: 40px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid #8c8277;
+  background: linear-gradient(90deg, #b8aea2 0%, #e6dfd5 50%, #a89e92 100%);
+}
+
+.jago-lanyard-clip {
+  position: relative;
+  z-index: 2;
+  width: 14px;
+  height: 12px;
+  margin-bottom: -6px;
+  border-radius: 0 0 5px 5px;
+  border: 1px solid #7d746a;
+  background: linear-gradient(180deg, #d6cec3 0%, #9e9488 100%);
+}
+
+/* GPU-Composited 3D Flip Card (60 FPS on entry-level mobile GPUs) */
+.jago-id-card-3d {
+  display: grid;
+  width: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jago-id-card-3d.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.jago-id-face {
+  grid-area: 1 / 1;
+  position: relative;
+  width: 100%;
+  min-height: 446px;
+  padding: 24px;
+  border-radius: 24px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.jago-id-front {
+  background: #211915;
+  border: 1px solid #3b2e28;
+  color: #f5efe6;
+  box-shadow: 0 26px 48px -12px rgba(35, 26, 22, 0.34);
+}
+
+.jago-id-card-3d.is-flipped .jago-id-front {
+  pointer-events: none;
+}
+
+.jago-id-back {
+  transform: rotateY(180deg);
+  background: #fcf9f4;
+  border: 1px solid #dfd4c4;
+  color: var(--text-primary);
+  box-shadow: 0 26px 48px -12px rgba(35, 26, 22, 0.26);
+  pointer-events: none;
+}
+
+.jago-id-card-3d.is-flipped .jago-id-back {
+  pointer-events: auto;
+}
+
+.jago-id-sheen {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jago-id-sheen {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      360px circle at var(--mx, 50%) var(--my, 28%),
+      rgba(255, 247, 236, 0.1),
+      transparent 65%
+    );
+  }
+}
+
+.jago-id-slot-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.jago-id-slot-dark {
+  width: 56px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg-canvas);
+  border: 1px solid #3d3029;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.42);
+}
+
+.jago-id-slot-light {
+  width: 56px;
+  height: 12px;
+  border-radius: 999px;
+  background: #e8dfd2;
+  border: 1px solid #d5c8b7;
+  box-shadow: inset 0 2px 3px rgba(35, 26, 22, 0.2);
+}
+
+.jago-id-front-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jago-id-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c9a892;
+}
+
+.jago-id-pass-title {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #faf6f0;
+  margin-top: 2px;
+}
+
+.jago-id-lot-chip {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid #473830;
+  background: #2c221d;
+  color: #e59572;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.jago-id-spec-box {
+  margin-top: 18px;
+  padding: 15px 16px;
+  border-radius: 16px;
+  border: 1px solid #3d3029;
+  background: #2a201b;
+  display: grid;
+  gap: 11px;
+}
+
+.jago-id-spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.jago-id-spec-row span {
+  color: #bca99c;
+}
+
+.jago-id-spec-row strong {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: #faf6f0;
+}
+
+.jago-id-spec-row strong.is-accent {
+  color: #e59572;
+}
+
+.jago-id-spec-divider {
+  border-top: 1px solid #3a2d27;
+}
+
+.jago-id-barcode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+  margin-bottom: 14px;
+  opacity: 0.78;
+}
+
+.jago-id-lot-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #bca99c;
+}
+
+.jago-id-flip-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--action-accent);
+  color: #fff9f5;
+  font-size: 13.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color var(--dur-instant) ease, transform var(--dur-instant) ease;
+}
+
+.jago-id-flip-btn:hover {
+  background: var(--action-accent-hover);
+}
+
+.jago-id-front-sub {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #b09e91;
+}
+
+.jago-id-front-sub a {
+  color: #f5efe6;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Back Face Login Elements */
+.jago-id-back-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #eae1d4;
+}
+
+.jago-id-return-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #dfd3c2;
+  background: #f4ede3;
+  color: #3d2f28;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-instant) ease;
+}
+
+.jago-id-return-btn:hover {
+  background: #ebe1d3;
+}
+
+.jago-id-holder-stamp {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #efe6d9;
+  color: #7a3b23;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jago-id-back-title h1 {
+  font-size: 21px;
+  margin-bottom: 3px;
+}
+
+.jago-id-back-title p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.jago-id-back .auth-form {
+  margin-top: 16px;
+  gap: 13px;
+}
+
+.jago-id-back .auth-form input {
+  border-radius: 10px;
+  border-color: #d8ccb9;
+  background: #ffffff;
+}
+
+.jago-id-back .auth-form button[type="submit"] {
+  border-radius: 11px;
+}
+
+.jago-id-back-links {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #eae1d4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.jago-id-back-links a {
+  color: var(--action-link);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.jago-id-back-links a:hover {
+  text-decoration: underline;
+}
+
+/* PWA Guide Modal */
+.jago-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(28, 20, 16, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: backdrop-fade-in 160ms ease;
+}
+
+.jago-modal-card {
+  width: min(100%, 400px);
+  padding: 22px;
+  border-radius: 18px;
+  border: 1px solid #dfd3c2;
+  background: #fcf9f4;
+  color: var(--text-primary);
+  box-shadow: var(--shadow-overlay);
+  animation: dialog-pop-in 200ms var(--ease-out-expo);
+}
+
+.jago-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.jago-modal-head strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.jago-modal-close {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid #dfd3c2;
+  background: #f2eadf;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.jago-modal-steps {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.jago-modal-step-box {
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid #e7ddd0;
+  background: #f6f0e7;
+}
+
+.jago-modal-step-box strong {
+  display: block;
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+
 /* ─── Responsive & Reduced Motion ───────────────────────────────────────── */
 @media (max-width: 820px) {
   .shell {
@@ -2214,6 +2915,37 @@ button:not(:disabled):active {
   .mitra-ticket {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 940px) {
+  .jago-entry-main {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 0 16px 36px;
+  }
+  .jago-id-column {
+    order: -1;
+  }
+  .jago-story {
+    padding-top: 4px;
+  }
+}
+
+@media (max-width: 560px) {
+  .jago-entry-topbar-inner {
+    padding: 11px 16px;
+  }
+  .jago-pwa-btn span {
+    display: none;
+  }
+  .jago-cart-showcase-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .jago-id-face {
+    padding: 20px 18px;
+    min-height: 432px;
   }
 }
 

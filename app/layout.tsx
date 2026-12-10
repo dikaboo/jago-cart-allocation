@@ -2,12 +2,21 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const viewport: Viewport = {
-  themeColor: "#202620",
+  themeColor: "#231A16",
 };
 
 export const metadata: Metadata = {
   title: "Jago Cart · Depot Bekasi Selatan",
-  description: "Sistem alokasi dan pemantauan operasional cart Jago Coffee",
+  description:
+    "Portal resmi konfirmasi cart pegangan Regular, tukar/pinjam 1 hari, dan alokasi armada harian Jago Coffee Depot Bekasi Selatan.",
+  openGraph: {
+    title: "Jago Cart · Portal Armada Depot Bekasi Selatan",
+    description:
+      "Konfirmasi cart pegangan 18.00–21.00 WIB, sesi pengganti otomatis 21.00–21.30 WIB, dan alokasi Daily 21.30–23.00 WIB.",
+    siteName: "Jago Cart",
+    locale: "id_ID",
+    type: "website",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

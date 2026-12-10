@@ -78,15 +78,34 @@ create policy "users can delete own push subscriptions"
   to authenticated
   using (user_id = public.current_user_id());
 
--- Optional Supabase pg_cron schedule example (run manually in SQL Editor once ready):
+-- Smart pg_cron schedule example: evaluates timestamps locally inside Postgres (0 Vercel CPU!)
+-- and ONLY dispatches an HTTP request during the exact H-5m windows (~4-6 calls/day max):
 -- select cron.schedule(
 --   'jago-cart-push-reminders',
 --   '* * * * *',
 --   $$
---   select net.http_post(
---     url := 'https://<your-domain>/api/cron/push-reminders',
---     headers := jsonb_build_object('Authorization', 'Bearer <CRON_SECRET>')
---   );
+--   do $job$
+--   begin
+--     if exists (select 1 from public.push_subscriptions limit 1)
+--        and exists (
+--          select 1
+--          from public.allocation_cycles c
+--          where c.status <> 'FINAL'
+--            and c.finalization_time > now()
+--            and (
+--              (now() >= c.regular_start - interval '5 minutes' and now() < c.regular_start)
+--              or (now() >= c.regular_end - interval '5 minutes' and now() < c.regular_end)
+--              or (now() >= c.daily_start - interval '5 minutes' and now() < c.daily_start)
+--              or (now() >= c.daily_end - interval '5 minutes' and now() < c.daily_end)
+--            )
+--        ) then
+--       perform net.http_post(
+--         url := 'https://<your-domain>/api/cron/push-reminders',
+--         headers := jsonb_build_object('Authorization', 'Bearer <CRON_SECRET>')
+--       );
+--     end if;
+--   end
+--   $job$;
 --   $$
 -- );
 

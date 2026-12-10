@@ -5,6 +5,20 @@ const publicDuringMaintenance = new Set(["/maintenance", "/login", "/forgot-pass
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const isMaintenanceMode = process.env.MAINTENANCE_MODE === "true";
+  const hasSupabaseCookie = request.cookies.getAll().some((cookie) => cookie.name.startsWith("sb-"));
+
+  // Fast path: unauthenticated visitors outside maintenance mode have no SSR
+  // session cookie to refresh, avoiding an unnecessary Auth round-trip & CPU.
+  if (!isMaintenanceMode && !hasSupabaseCookie) {
+    if (pathname === "/login" && request.nextUrl.searchParams.get("maintenance") === "1") {
+      const cleanLoginUrl = request.nextUrl.clone();
+      cleanLoginUrl.searchParams.delete("maintenance");
+      return NextResponse.redirect(cleanLoginUrl);
+    }
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
