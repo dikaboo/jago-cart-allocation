@@ -49,6 +49,9 @@ export default function SignupPage() {
     router.push(`/confirm-signup?email=${encodeURIComponent(normalizedEmail)}`);
   }
 
+  const previewName = name.trim() ? name.trim() : "Nama Calon Mitra";
+  const previewTalenta = talentaId.trim() ? talentaId.trim().toUpperCase() : "TALENTA-ID";
+
   return (
     <main className="auth-shell">
       <section className="auth-card">
@@ -60,16 +63,41 @@ export default function SignupPage() {
           </div>
         </div>
         <h1>Daftar akun mitra</h1>
-        <p className="muted">Akun baru perlu verifikasi email dan persetujuan Admin sebelum bisa ikut alokasi cart.</p>
+        <p className="muted">
+          Akun baru memerlukan verifikasi email dan pencocokan Talenta ID oleh Admin sebelum aktif memilih cart.
+        </p>
+
+        {/* Live Jagoan Pass Preview Strip */}
+        <div className="signup-id-preview" aria-live="off">
+          <div className="signup-id-preview-meta">
+            <small>Pratinjau Kartu Mitra</small>
+            <strong>{previewName}</strong>
+          </div>
+          <span className="signup-id-preview-code">{previewTalenta}</span>
+        </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label>
             Nama lengkap
-            <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nama sesuai Talenta" autoComplete="name" required maxLength={120} />
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Nama sesuai Talenta"
+              autoComplete="name"
+              required
+              maxLength={120}
+            />
           </label>
           <label>
             Email aktif
-            <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="nama@email.com" autoComplete="email" required />
+            <input
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              type="email"
+              placeholder="nama@email.com"
+              autoComplete="email"
+              required
+            />
           </label>
           <label>
             Talenta ID
@@ -86,14 +114,32 @@ export default function SignupPage() {
           </label>
           <label>
             Password
-            <PasswordInput value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} placeholder="Minimal 8 karakter" autoComplete="new-password" required />
+            <PasswordInput
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              minLength={8}
+              placeholder="Minimal 8 karakter"
+              autoComplete="new-password"
+              required
+            />
           </label>
-          <p className="auth-note">Talenta ID yang sudah terhubung tidak bisa dipakai untuk membuat akun kedua. Admin tetap akan memverifikasi nama dan ID sebelum akun aktif.</p>
-          {error ? <p className="form-error" role="alert">{error}</p> : null}
-          <button type="submit" disabled={loading}>{loading ? "Membuat akun..." : "Daftar"}</button>
+          <p className="auth-note">
+            Talenta ID yang sudah terhubung tidak bisa dipakai untuk membuat akun kedua. Admin akan memverifikasi nama
+            dan ID sebelum akun aktif.
+          </p>
+          {error ? (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button type="submit" disabled={loading}>
+            {loading ? "Membuat akun..." : "Daftarkan Kartu Mitra →"}
+          </button>
         </form>
 
-        <p className="auth-switch">Sudah punya akun? <Link href="/login">Login di sini</Link></p>
+        <p className="auth-switch">
+          Sudah punya akun? <Link href="/login">Masuk di sini</Link>
+        </p>
       </section>
     </main>
   );

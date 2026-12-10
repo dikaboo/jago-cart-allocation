@@ -441,7 +441,7 @@ export default function LoginPage() {
                     </div>
 
                     <button type="button" className="jago-id-flip-btn" onClick={flipToLogin}>
-                      <span>Putar Kartu untuk Masuk Akun</span>
+                      <span>Masuk Akun</span>
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                         <path d="M5 12h14M13 6l6 6-6 6" />
                       </svg>
@@ -462,7 +462,7 @@ export default function LoginPage() {
 
                     <div className="jago-id-back-bar">
                       <button type="button" className="jago-id-return-btn" onClick={flipToFront}>
-                        ← Balik Kartu
+                        ← Kembali
                       </button>
                       <span className="jago-id-holder-stamp">{formatHolderStamp(identifier)}</span>
                     </div>
