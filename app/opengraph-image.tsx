@@ -19,8 +19,8 @@ export default function OpenGraphImage() {
           alignItems: "center",
           justifyContent: "space-between",
           padding: "58px 68px",
-          background: "#F5EFE6",
-          color: "#231A16",
+          background: "#F7F7F6",
+          color: "#141416",
         }}
       >
         {/* Left Editorial Column */}
@@ -36,25 +36,25 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
             <div
               style={{
-                width: "54px",
-                height: "54px",
+                width: "58px",
+                height: "58px",
                 borderRadius: "14px",
-                background: "#231A16",
-                color: "#E59572",
+                background: "#EE2B3B",
+                color: "#FFFFFF",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "24px",
-                fontWeight: 800,
+                fontSize: "20px",
+                fontWeight: 900,
               }}
             >
-              JC
+              JAGO
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span style={{ fontSize: "22px", fontWeight: 800, letterSpacing: "-0.02em" }}>
-                JAGO CART
+                JAGO COFFEE · CART ALLOCATION
               </span>
-              <span style={{ fontSize: "16px", color: "#6E5D53" }}>
+              <span style={{ fontSize: "16px", color: "#52525B" }}>
                 Depot Bekasi Selatan · 140 Unit Armada
               </span>
             </div>
@@ -63,17 +63,17 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             <div
               style={{
-                fontSize: "52px",
+                fontSize: "54px",
                 fontWeight: 800,
                 lineHeight: 1.12,
                 letterSpacing: "-0.03em",
-                color: "#231A16",
+                color: "#141416",
               }}
             >
-              Portal Resmi Alokasi &amp; Konfirmasi Armada Harian
+              Kopi untuk Dibawa Pergi.
             </div>
-            <div style={{ fontSize: "22px", color: "#5E4F46", lineHeight: 1.45 }}>
-              Konfirmasi cart pegangan Regular, pinjam hari libur, dan pemilihan sesi malam.
+            <div style={{ fontSize: "22px", color: "#52525B", lineHeight: 1.45 }}>
+              Cafe on Wheels · Anytime, Anywhere — Portal alokasi &amp; konfirmasi armada harian.
             </div>
           </div>
 
@@ -82,8 +82,8 @@ export default function OpenGraphImage() {
               style={{
                 padding: "10px 18px",
                 borderRadius: "12px",
-                background: "#231A16",
-                color: "#FAF6F0",
+                background: "#141416",
+                color: "#FFFFFF",
                 fontSize: "17px",
                 fontWeight: 700,
               }}
@@ -94,8 +94,8 @@ export default function OpenGraphImage() {
               style={{
                 padding: "10px 18px",
                 borderRadius: "12px",
-                background: "#EAE0D2",
-                color: "#3D2F28",
+                background: "#EAEAE8",
+                color: "#141416",
                 fontSize: "17px",
                 fontWeight: 700,
               }}
@@ -106,8 +106,8 @@ export default function OpenGraphImage() {
               style={{
                 padding: "10px 18px",
                 borderRadius: "12px",
-                background: "#EAE0D2",
-                color: "#3D2F28",
+                background: "#EAEAE8",
+                color: "#141416",
                 fontSize: "17px",
                 fontWeight: 700,
               }}
@@ -123,14 +123,14 @@ export default function OpenGraphImage() {
             width: "350px",
             height: "486px",
             borderRadius: "32px",
-            background: "#211915",
-            border: "2px solid #3D3029",
+            background: "#141416",
+            border: "2px solid #2B2B30",
             padding: "32px",
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            color: "#FAF6F0",
-            boxShadow: "0 24px 48px rgba(35, 26, 22, 0.25)",
+            color: "#FFFFFF",
+            boxShadow: "0 24px 48px rgba(14, 14, 18, 0.25)",
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -140,14 +140,14 @@ export default function OpenGraphImage() {
                   width: "76px",
                   height: "16px",
                   borderRadius: "99px",
-                  background: "#F5EFE6",
+                  background: "#F7F7F6",
                 }}
               />
             </div>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <div style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ fontSize: "13px", color: "#C9A892", letterSpacing: "0.08em" }}>
+                <span style={{ fontSize: "13px", color: "#A1A1AA", letterSpacing: "0.08em" }}>
                   KARTU AKSES MITRA
                 </span>
                 <span style={{ fontSize: "30px", fontWeight: 800, marginTop: "4px" }}>
@@ -158,8 +158,8 @@ export default function OpenGraphImage() {
                 style={{
                   padding: "6px 12px",
                   borderRadius: "8px",
-                  background: "#2E231E",
-                  color: "#E59572",
+                  background: "rgba(238, 43, 59, 0.2)",
+                  color: "#FF7A85",
                   fontSize: "15px",
                   fontWeight: 700,
                 }}
@@ -173,8 +173,8 @@ export default function OpenGraphImage() {
                 marginTop: "10px",
                 padding: "20px",
                 borderRadius: "18px",
-                background: "#2A201B",
-                border: "1px solid #3D3029",
+                background: "#1D1D21",
+                border: "1px solid #2B2B30",
                 display: "flex",
                 flexDirection: "column",
                 gap: "12px",
@@ -182,12 +182,12 @@ export default function OpenGraphImage() {
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#BCA99C" }}>Depot</span>
+                <span style={{ color: "#A1A1AA" }}>Depot</span>
                 <span style={{ fontWeight: 700 }}>Bekasi Selatan</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#BCA99C" }}>Armada</span>
-                <span style={{ fontWeight: 700, color: "#E59572" }}>140 Unit</span>
+                <span style={{ color: "#A1A1AA" }}>Armada</span>
+                <span style={{ fontWeight: 700, color: "#FF6B77" }}>140 Unit</span>
               </div>
             </div>
           </div>
@@ -197,8 +197,8 @@ export default function OpenGraphImage() {
               width: "100%",
               padding: "16px",
               borderRadius: "16px",
-              background: "#C85A32",
-              color: "#FFF9F5",
+              background: "#E52333",
+              color: "#FFFFFF",
               fontSize: "19px",
               fontWeight: 800,
               display: "flex",

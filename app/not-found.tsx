@@ -45,7 +45,7 @@ export default function NotFound() {
             fontSize: 12,
             fontWeight: 700,
             letterSpacing: "0.06em",
-            color: "#8C4227",
+            color: "#C91B29",
             marginBottom: 8,
           }}
         >

@@ -234,9 +234,9 @@ export default function LoginPage() {
         fill="none"
         aria-hidden="true"
       >
-        <circle cx="420" cy="360" r="210" stroke="#D8CBB8" strokeWidth="1" />
-        <circle cx="420" cy="360" r="290" stroke="#DFD3C3" strokeWidth="1" strokeDasharray="4 6" />
-        <circle cx="420" cy="360" r="370" stroke="#E5DACB" strokeWidth="1" />
+        <circle cx="420" cy="360" r="210" stroke="#D4D4D8" strokeWidth="1" />
+        <circle cx="420" cy="360" r="290" stroke="#DCDCE0" strokeWidth="1" strokeDasharray="4 6" />
+        <circle cx="420" cy="360" r="370" stroke="#E4E4E7" strokeWidth="1" />
       </svg>
 
       {/* Topbar */}

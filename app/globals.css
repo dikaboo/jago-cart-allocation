@@ -1,67 +1,67 @@
 :root {
-  /* Surfaces — Warm Jago Coffee Roastery Palette */
-  --bg-canvas: #f6f1ea;
-  --bg-sidebar: #ede5da;
-  --bg-surface: #fdfbf8;
-  --bg-subtle: #f8f3ec;
-  --bg-header: #231a16;
+  /* Surfaces — Official Jago Coffee Brand (Crisp Alabaster, Obsidian, Jago Red) */
+  --bg-canvas: #f7f7f6;
+  --bg-sidebar: #f0f0ee;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5f5f4;
+  --bg-header: #141416;
 
   /* Borders */
-  --border-subtle: #e2d7c8;
-  --border-strong: #c7b8a5;
+  --border-subtle: #e4e4e2;
+  --border-strong: #c8c8c5;
 
   /* Typography */
-  --text-primary: #231a16;
-  --text-secondary: #66554b;
-  --text-muted: #8a776b;
+  --text-primary: #141416;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
 
   /* Actions */
-  --action-primary: #231a16;
-  --action-primary-hover: #382922;
-  --action-accent: #c85a32;
-  --action-accent-hover: #b24c27;
-  --action-link: #a64623;
-  --focus-ring: rgba(200, 90, 50, 0.24);
+  --action-primary: #141416;
+  --action-primary-hover: #27272a;
+  --action-accent: #e52333;
+  --action-accent-hover: #c91b29;
+  --action-link: #c91b29;
+  --focus-ring: rgba(229, 35, 51, 0.22);
 
-  /* Semantic Status (Cart availability kept razor-sharp botanical green) */
-  --status-avail-text: #14533c;
-  --status-avail-bg: #e3f4eb;
-  --status-avail-border: #addbc4;
+  /* Semantic Status (Cart availability kept razor-sharp emerald green) */
+  --status-avail-text: #0f6b43;
+  --status-avail-bg: #e6f6ee;
+  --status-avail-border: #b4e3cb;
 
-  --status-alloc-text: #7a371d;
-  --status-alloc-bg: #fbeee7;
-  --status-alloc-border: #ecc7b4;
+  --status-alloc-text: #b41826;
+  --status-alloc-bg: #fdecee;
+  --status-alloc-border: #f6c6cb;
 
-  --status-wait-text: #7c4a0a;
-  --status-wait-bg: #fdf3e1;
-  --status-wait-border: #efd199;
+  --status-wait-text: #8a5208;
+  --status-wait-bg: #fef5e6;
+  --status-wait-border: #f4d7a2;
 
-  --status-done-text: #594b42;
-  --status-done-bg: #efe8df;
-  --status-done-border: #dcd1c3;
+  --status-done-text: #52525b;
+  --status-done-bg: #f1f1f3;
+  --status-done-border: #dddde1;
 
-  --status-danger-text: #9e2828;
-  --status-danger-bg: #fceeee;
-  --status-danger-border: #efc2c2;
+  --status-danger-text: #991b1b;
+  --status-danger-bg: #fef2f2;
+  --status-danger-border: #fecaca;
 
-  /* Legacy aliases harmonized with Warm Jago Roastery */
+  /* Legacy aliases harmonized with Official Jago Coffee Brand */
   --ink: var(--text-primary);
   --muted: var(--text-secondary);
   --line: var(--border-subtle);
   --surface: var(--bg-surface);
   --background: var(--bg-canvas);
-  --blue: #a64623;
-  --green: #147a55;
-  --red: #be2e2e;
+  --blue: #c91b29;
+  --green: #0f6b43;
+  --red: #e52333;
 
   /* Typography families */
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Elevation */
-  --shadow-card: 0 1px 3px rgba(35, 26, 22, 0.05), 0 1px 2px rgba(35, 26, 22, 0.03);
-  --shadow-elevated: 0 14px 34px rgba(35, 26, 22, 0.1);
-  --shadow-overlay: 0 24px 56px rgba(28, 20, 16, 0.24);
+  --shadow-card: 0 1px 3px rgba(18, 18, 22, 0.05), 0 1px 2px rgba(18, 18, 22, 0.03);
+  --shadow-elevated: 0 14px 34px rgba(18, 18, 22, 0.09);
+  --shadow-overlay: 0 24px 56px rgba(14, 14, 18, 0.28);
 
   /* Motion */
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
@@ -323,7 +323,7 @@ button:not(:disabled):active {
 
 .brand-depot {
   font-size: 13px;
-  color: #d8c9bc;
+  color: #a1a1aa;
   font-weight: 500;
 }
 
@@ -594,7 +594,7 @@ button:not(:disabled):active {
   padding: 18px 20px;
   border-radius: 12px;
   border: 1px solid var(--status-avail-border);
-  background: linear-gradient(135deg, #e8f5ee 0%, #fcf9f4 100%);
+  background: linear-gradient(135deg, #eaf8f1 0%, #ffffff 100%);
   animation: fade-lift-in var(--dur-normal) var(--ease-out-expo);
 }
 
@@ -615,8 +615,8 @@ button:not(:disabled):active {
   margin-bottom: 18px;
   padding: 18px 20px;
   border-radius: 12px;
-  border: 1px solid #e4c9b6;
-  background: linear-gradient(135deg, #fbf1e8 0%, #fdfbf8 100%);
+  border: 1px solid #f4c7cc;
+  background: linear-gradient(135deg, #fff5f6 0%, #ffffff 100%);
   box-shadow: var(--shadow-card);
   animation: fade-lift-in var(--dur-normal) var(--ease-out-expo);
 }
@@ -1894,7 +1894,7 @@ button:not(:disabled):active {
   min-height: 100vh;
   place-items: center;
   padding: 24px 16px;
-  background: radial-gradient(circle at 50% 0%, #efe6d9 0%, var(--bg-canvas) 64%);
+  background: radial-gradient(circle at 50% 0%, #f5ecec 0%, var(--bg-canvas) 58%);
 }
 
 .auth-card {
@@ -2188,7 +2188,7 @@ button:not(:disabled):active {
   position: relative;
   z-index: 10;
   border-bottom: 1px solid var(--border-subtle);
-  background: #f1e9de;
+  background: #ffffff;
 }
 
 .jago-entry-topbar-inner {
@@ -2233,9 +2233,9 @@ button:not(:disabled):active {
   gap: 6px;
   padding: 6px 12px;
   border-radius: 9px;
-  border: 1px solid #dbd0c0;
-  background: #faf6f0;
-  color: #3d2f28;
+  border: 1px solid var(--border-subtle);
+  background: #f7f7f6;
+  color: var(--text-primary);
   font-size: 12.5px;
   font-weight: 650;
   cursor: pointer;
@@ -2243,7 +2243,7 @@ button:not(:disabled):active {
 }
 
 .jago-pwa-btn:hover {
-  background: #fdfbf8;
+  background: #ffffff;
   border-color: var(--border-strong);
 }
 
@@ -2254,7 +2254,7 @@ button:not(:disabled):active {
   padding: 6px 11px;
   border-radius: 9px;
   background: var(--bg-header);
-  color: #f5efe6;
+  color: #ffffff;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
@@ -2266,7 +2266,7 @@ button:not(:disabled):active {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: #d96b43;
+  background: #ee2b3b;
 }
 
 .jago-entry-main {
@@ -2298,12 +2298,12 @@ button:not(:disabled):active {
   width: fit-content;
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid #dfd3c2;
-  background: #faf6f0;
-  color: #8c4227;
+  border: 1px solid #f6c6cb;
+  background: #fdecee;
+  color: #b41826;
   font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -2327,8 +2327,8 @@ button:not(:disabled):active {
 
 .jago-cart-showcase {
   border-radius: 18px;
-  border: 1px solid #e2d7c7;
-  background: #faf6f0;
+  border: 1px solid var(--border-subtle);
+  background: #ffffff;
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }
@@ -2336,8 +2336,8 @@ button:not(:disabled):active {
 .jago-coffee-photo-strip {
   width: 100%;
   height: 132px;
-  background: #1a1210;
-  border-bottom: 1px solid #e2d7c7;
+  background: #141416;
+  border-bottom: 1px solid var(--border-subtle);
   overflow: hidden;
 }
 
@@ -2364,10 +2364,10 @@ button:not(:disabled):active {
   height: 52px;
   border-radius: 13px;
   overflow: hidden;
-  border: 1px solid rgba(35, 26, 22, 0.12);
+  border: 1px solid rgba(20, 20, 22, 0.1);
   background: #ee2b3b;
   flex-shrink: 0;
-  box-shadow: 0 6px 14px rgba(238, 43, 59, 0.18);
+  box-shadow: 0 6px 14px rgba(238, 43, 59, 0.2);
 }
 
 .jago-showcase-logo-img {
@@ -2383,7 +2383,7 @@ button:not(:disabled):active {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #8c4227;
+  color: #c91b29;
   margin-bottom: 3px;
 }
 
@@ -2398,7 +2398,7 @@ button:not(:disabled):active {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.52;
-  color: #63534a;
+  color: var(--text-secondary);
 }
 
 .jago-shift-tabs {
@@ -2407,15 +2407,15 @@ button:not(:disabled):active {
   gap: 8px;
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px solid #eae0d3;
+  border-top: 1px solid #ececeb;
 }
 
 .jago-shift-tab {
   padding: 9px 12px;
   border-radius: 12px;
-  border: 1px solid #dfd3c2;
-  background: #f3ece1;
-  color: #3d2f28;
+  border: 1px solid var(--border-subtle);
+  background: #f5f5f4;
+  color: var(--text-primary);
   text-align: left;
   cursor: pointer;
   transition:
@@ -2425,13 +2425,13 @@ button:not(:disabled):active {
 }
 
 .jago-shift-tab:hover {
-  background: #ede3d5;
+  background: #ebebea;
 }
 
 .jago-shift-tab.is-active {
-  background: var(--bg-header);
-  border-color: var(--bg-header);
-  color: #faf6f0;
+  background: #141416;
+  border-color: #141416;
+  color: #ffffff;
 }
 
 .jago-shift-tab-time {
@@ -2487,14 +2487,14 @@ button:not(:disabled):active {
   position: relative;
   width: 32px;
   height: 44px;
-  border-left: 1px solid #18110e;
-  border-right: 1px solid #18110e;
+  border-left: 1px solid #0b0b0c;
+  border-right: 1px solid #0b0b0c;
   background: repeating-linear-gradient(
     45deg,
-    #231a16,
-    #231a16 4px,
-    #2f231e 4px,
-    #2f231e 8px
+    #141416,
+    #141416 4px,
+    #222226 4px,
+    #222226 8px
   );
 }
 
@@ -2503,7 +2503,7 @@ button:not(:disabled):active {
   left: 0;
   right: 0;
   bottom: 6px;
-  height: 2px;
+  height: 2.5px;
   background: var(--action-accent);
 }
 
@@ -2511,8 +2511,8 @@ button:not(:disabled):active {
   width: 40px;
   height: 11px;
   border-radius: 3px;
-  border: 1px solid #8c8277;
-  background: linear-gradient(90deg, #b8aea2 0%, #e6dfd5 50%, #a89e92 100%);
+  border: 1px solid #8a8a90;
+  background: linear-gradient(90deg, #b6b6bc 0%, #e5e5e8 50%, #a5a5ac 100%);
 }
 
 .jago-lanyard-clip {
@@ -2522,8 +2522,8 @@ button:not(:disabled):active {
   height: 12px;
   margin-bottom: -6px;
   border-radius: 0 0 5px 5px;
-  border: 1px solid #7d746a;
-  background: linear-gradient(180deg, #d6cec3 0%, #9e9488 100%);
+  border: 1px solid #797980;
+  background: linear-gradient(180deg, #d4d4d8 0%, #9b9ba2 100%);
 }
 
 /* GPU-Composited 3D Flip Card (60 FPS on entry-level mobile GPUs) */
@@ -2555,10 +2555,10 @@ button:not(:disabled):active {
 }
 
 .jago-id-front {
-  background: #211915;
-  border: 1px solid #3b2e28;
-  color: #f5efe6;
-  box-shadow: 0 26px 48px -12px rgba(35, 26, 22, 0.34);
+  background: #141416;
+  border: 1px solid #2b2b30;
+  color: #ffffff;
+  box-shadow: 0 26px 48px -12px rgba(14, 14, 18, 0.36);
 }
 
 .jago-id-card-3d.is-flipped .jago-id-front {
@@ -2567,10 +2567,10 @@ button:not(:disabled):active {
 
 .jago-id-back {
   transform: rotateY(180deg);
-  background: #fcf9f4;
-  border: 1px solid #dfd4c4;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  box-shadow: 0 26px 48px -12px rgba(35, 26, 22, 0.26);
+  box-shadow: 0 26px 48px -12px rgba(14, 14, 18, 0.22);
   pointer-events: none;
 }
 
@@ -2590,7 +2590,7 @@ button:not(:disabled):active {
     pointer-events: none;
     background: radial-gradient(
       360px circle at var(--mx, 50%) var(--my, 28%),
-      rgba(255, 247, 236, 0.1),
+      rgba(255, 255, 255, 0.08),
       transparent 65%
     );
   }
@@ -2607,17 +2607,17 @@ button:not(:disabled):active {
   height: 12px;
   border-radius: 999px;
   background: var(--bg-canvas);
-  border: 1px solid #3d3029;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.42);
+  border: 1px solid #2e2e33;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
 }
 
 .jago-id-slot-light {
   width: 56px;
   height: 12px;
   border-radius: 999px;
-  background: #e8dfd2;
-  border: 1px solid #d5c8b7;
-  box-shadow: inset 0 2px 3px rgba(35, 26, 22, 0.2);
+  background: #e6e6e8;
+  border: 1px solid #d4d4d8;
+  box-shadow: inset 0 2px 3px rgba(18, 18, 22, 0.18);
 }
 
 .jago-id-front-head {
@@ -2632,23 +2632,23 @@ button:not(:disabled):active {
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #c9a892;
+  color: #a1a1aa;
 }
 
 .jago-id-pass-title {
   font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #faf6f0;
+  color: #ffffff;
   margin-top: 2px;
 }
 
 .jago-id-lot-chip {
   padding: 4px 9px;
   border-radius: 7px;
-  border: 1px solid #473830;
-  background: #2c221d;
-  color: #e59572;
+  border: 1px solid rgba(238, 43, 59, 0.42);
+  background: rgba(238, 43, 59, 0.16);
+  color: #ff7a85;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
@@ -2658,8 +2658,8 @@ button:not(:disabled):active {
   margin-top: 18px;
   padding: 15px 16px;
   border-radius: 16px;
-  border: 1px solid #3d3029;
-  background: #2a201b;
+  border: 1px solid #2b2b30;
+  background: #1d1d21;
   display: grid;
   gap: 11px;
 }
@@ -2673,21 +2673,21 @@ button:not(:disabled):active {
 }
 
 .jago-id-spec-row span {
-  color: #bca99c;
+  color: #a1a1aa;
 }
 
 .jago-id-spec-row strong {
   font-family: var(--font-mono);
   font-size: 12.5px;
-  color: #faf6f0;
+  color: #ffffff;
 }
 
 .jago-id-spec-row strong.is-accent {
-  color: #e59572;
+  color: #ff6b77;
 }
 
 .jago-id-spec-divider {
-  border-top: 1px solid #3a2d27;
+  border-top: 1px solid #2b2b30;
 }
 
 .jago-id-barcode-row {
@@ -2702,7 +2702,7 @@ button:not(:disabled):active {
 .jago-id-lot-code {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: #bca99c;
+  color: #a1a1aa;
 }
 
 .jago-id-flip-btn {
@@ -2712,7 +2712,7 @@ button:not(:disabled):active {
   border: 0;
   border-radius: 14px;
   background: var(--action-accent);
-  color: #fff9f5;
+  color: #ffffff;
   font-size: 13.5px;
   font-weight: 800;
   display: inline-flex;
@@ -2731,11 +2731,11 @@ button:not(:disabled):active {
   margin-top: 12px;
   text-align: center;
   font-size: 12.5px;
-  color: #b09e91;
+  color: #a1a1aa;
 }
 
 .jago-id-front-sub a {
-  color: #f5efe6;
+  color: #ffffff;
   font-weight: 700;
   text-decoration: underline;
 }
@@ -2748,15 +2748,15 @@ button:not(:disabled):active {
   gap: 8px;
   padding-bottom: 12px;
   margin-bottom: 14px;
-  border-bottom: 1px solid #eae1d4;
+  border-bottom: 1px solid #ececeb;
 }
 
 .jago-id-return-btn {
   padding: 5px 10px;
   border-radius: 8px;
-  border: 1px solid #dfd3c2;
-  background: #f4ede3;
-  color: #3d2f28;
+  border: 1px solid var(--border-subtle);
+  background: #f5f5f4;
+  color: var(--text-primary);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -2764,14 +2764,14 @@ button:not(:disabled):active {
 }
 
 .jago-id-return-btn:hover {
-  background: #ebe1d3;
+  background: #e8e8e6;
 }
 
 .jago-id-holder-stamp {
   padding: 3px 8px;
   border-radius: 6px;
-  background: #efe6d9;
-  color: #7a3b23;
+  background: #fdecee;
+  color: #b41826;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
@@ -2799,7 +2799,7 @@ button:not(:disabled):active {
 
 .jago-id-back .auth-form input {
   border-radius: 10px;
-  border-color: #d8ccb9;
+  border-color: var(--border-subtle);
   background: #ffffff;
 }
 
@@ -2810,7 +2810,7 @@ button:not(:disabled):active {
 .jago-id-back-links {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #eae1d4;
+  border-top: 1px solid #ececeb;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2834,7 +2834,7 @@ button:not(:disabled):active {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(28, 20, 16, 0.56);
+  background: rgba(14, 14, 18, 0.56);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2846,8 +2846,8 @@ button:not(:disabled):active {
   width: min(100%, 400px);
   padding: 22px;
   border-radius: 18px;
-  border: 1px solid #dfd3c2;
-  background: #fcf9f4;
+  border: 1px solid var(--border-subtle);
+  background: #ffffff;
   color: var(--text-primary);
   box-shadow: var(--shadow-overlay);
   animation: dialog-pop-in 200ms var(--ease-out-expo);
@@ -2869,8 +2869,8 @@ button:not(:disabled):active {
 .jago-modal-close {
   padding: 4px 10px;
   border-radius: 7px;
-  border: 1px solid #dfd3c2;
-  background: #f2eadf;
+  border: 1px solid var(--border-subtle);
+  background: #f5f5f4;
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 700;
@@ -2888,8 +2888,8 @@ button:not(:disabled):active {
 .jago-modal-step-box {
   padding: 11px 13px;
   border-radius: 11px;
-  border: 1px solid #e7ddd0;
-  background: #f6f0e7;
+  border: 1px solid #ececeb;
+  background: #f7f7f6;
 }
 
 .jago-modal-step-box strong {
@@ -2904,9 +2904,9 @@ button:not(:disabled):active {
   border: 1px solid var(--border-subtle);
   background: linear-gradient(
     90deg,
-    #efe7dc 0%,
-    #f9f5ef 48%,
-    #efe7dc 100%
+    #ececeb 0%,
+    #f8f8f7 48%,
+    #ececeb 100%
   );
   background-size: 220% 100%;
   animation: shimmer-sweep 1.4s ease-in-out infinite;
@@ -2938,9 +2938,9 @@ button:not(:disabled):active {
   gap: 8px;
   padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(250, 246, 240, 0.1);
-  border: 1px solid rgba(250, 246, 240, 0.16);
-  color: #e6dacd;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e4e4e7;
   font-size: 12px;
   font-weight: 600;
 }
@@ -2949,7 +2949,7 @@ button:not(:disabled):active {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: #e59572;
+  background: #ee2b3b;
 }
 
 /* ─── Live Mini ID Preview on Signup (/signup) ───────────────────────────── */
@@ -2957,9 +2957,9 @@ button:not(:disabled):active {
   margin-top: 16px;
   padding: 13px 15px;
   border-radius: 12px;
-  background: #231a16;
-  border: 1px solid #3c2e28;
-  color: #f5efe6;
+  background: #141416;
+  border: 1px solid #2b2b30;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2972,7 +2972,7 @@ button:not(:disabled):active {
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #c9a892;
+  color: #a1a1aa;
 }
 
 .signup-id-preview-meta strong {
@@ -2980,7 +2980,7 @@ button:not(:disabled):active {
   margin-top: 2px;
   font-size: 14px;
   font-weight: 750;
-  color: #faf6f0;
+  color: #ffffff;
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2990,9 +2990,9 @@ button:not(:disabled):active {
 .signup-id-preview-code {
   padding: 4px 9px;
   border-radius: 7px;
-  background: #30241f;
-  border: 1px solid #4a3931;
-  color: #e59572;
+  background: rgba(238, 43, 59, 0.18);
+  border: 1px solid rgba(238, 43, 59, 0.42);
+  color: #ff7a85;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
