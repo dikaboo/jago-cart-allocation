@@ -63,17 +63,17 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             <div
               style={{
-                fontSize: "54px",
+                fontSize: "52px",
                 fontWeight: 800,
                 lineHeight: 1.12,
                 letterSpacing: "-0.03em",
                 color: "#141416",
               }}
             >
-              Kopi untuk Dibawa Pergi.
+              Cafe on Wheels, Anytime, Anywhere.
             </div>
             <div style={{ fontSize: "22px", color: "#52525B", lineHeight: 1.45 }}>
-              Cafe on Wheels · Anytime, Anywhere — Portal alokasi &amp; konfirmasi armada harian.
+              Kopi untuk Dibawa Pergi — Portal alokasi &amp; konfirmasi armada harian.
             </div>
           </div>
 

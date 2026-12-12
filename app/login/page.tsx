@@ -274,10 +274,14 @@ export default function LoginPage() {
       <main className="jago-entry-main">
         {/* Left: Official Jago Coffee Brand Story & Schedule Showcase */}
         <section className="jago-story" aria-label="Informasi jadwal operasional Jago Cart">
-          <div className="jago-roast-pill">Cafe on Wheels · Anytime, Anywhere</div>
+          <div className="jago-roast-pill">Kopi untuk Dibawa Pergi</div>
 
           <div>
-            <h2 className="jago-story-title">Kopi untuk Dibawa Pergi.</h2>
+            <h2 className="jago-story-title">
+              Cafe on Wheels,
+              <br />
+              Anytime, Anywhere.
+            </h2>
           </div>
 
           <p className="jago-story-lead">
