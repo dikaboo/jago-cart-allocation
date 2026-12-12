@@ -5,16 +5,28 @@ export const viewport: Viewport = {
   themeColor: "#231A16",
 };
 
-const siteOrigin =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_ENV === "production"
-    ? "https://www.jagocart.site"
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "https://www.jagocart.site");
+function resolveSiteUrl(): URL {
+  const candidates = [
+    process.env.NEXT_PUBLIC_SITE_URL?.trim(),
+    process.env.VERCEL_ENV === "production" ? "https://www.jagocart.site" : undefined,
+    process.env.VERCEL_URL?.trim() ? `https://${process.env.VERCEL_URL.trim()}` : undefined,
+    "https://www.jagocart.site",
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      return new URL(candidate);
+    } catch {
+      // Fall through to next candidate
+    }
+  }
+
+  return new URL("https://www.jagocart.site");
+}
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin),
+  metadataBase: resolveSiteUrl(),
   title: "Jago Cart · Depot Bekasi Selatan",
   description:
     "Portal resmi konfirmasi cart pegangan Regular, tukar/pinjam 1 hari, dan alokasi armada harian Jago Coffee Depot Bekasi Selatan.",
