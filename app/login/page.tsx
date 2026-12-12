@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { employeeIdToAuthEmail } from "@/lib/auth";
 import { PasswordInput } from "@/app/components/password-input";
 import { BrandMark } from "@/app/components/brand-mark";
+import { ThemeToggle } from "@/app/components/theme-toggle";
 
 type ShiftIndex = 0 | 1 | 2;
 
@@ -263,6 +264,7 @@ export default function LoginPage() {
               </svg>
               <span>Pasang Alarm HP</span>
             </button>
+            <ThemeToggle />
             <WibClockPill />
           </div>
         </div>

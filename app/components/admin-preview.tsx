@@ -17,6 +17,7 @@ import { AdminUsersWorkspace, type UserTabKey } from "./admin-users-workspace";
 import { AdminAllocationHistory, type AllocationHistoryRow } from "./admin-allocation-history";
 import { BrandMark } from "./brand-mark";
 import { LogoutButton } from "./logout-button";
+import { ThemeToggle } from "./theme-toggle";
 import { PushReminderBanner } from "./push-reminder-banner";
 import { RealtimeRefresh } from "./realtime-refresh";
 import styles from "./admin-preview.module.css";
@@ -375,6 +376,7 @@ export function AdminPreview(props: Props) {
             </span>
             <span>{props.name}</span>
           </div>
+          <ThemeToggle darkBar />
           {!props.demoMode ? <LogoutButton dark /> : null}
         </div>
       </header>

@@ -73,6 +73,55 @@
   --dur-pulse: 650ms;
 }
 
+/* ─── Dark Mode Tokens (Obsidian + Official Jago Red) ───────────────────── */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #0e0e11;
+  --bg-sidebar: #141418;
+  --bg-surface: #18181d;
+  --bg-subtle: #202027;
+  --bg-header: #0b0b0d;
+
+  --border-subtle: #2a2a32;
+  --border-strong: #3f3f4a;
+
+  --text-primary: #f4f4f6;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --action-primary: #e52333;
+  --action-primary-hover: #f23545;
+  --action-accent: #e52333;
+  --action-accent-hover: #f23545;
+  --action-link: #ff6b77;
+  --focus-ring: rgba(255, 107, 119, 0.28);
+
+  --status-avail-text: #6ee7b7;
+  --status-avail-bg: rgba(16, 185, 129, 0.14);
+  --status-avail-border: rgba(52, 211, 153, 0.34);
+
+  --status-alloc-text: #ff8a94;
+  --status-alloc-bg: rgba(229, 35, 51, 0.16);
+  --status-alloc-border: rgba(255, 107, 119, 0.34);
+
+  --status-wait-text: #fcd34d;
+  --status-wait-bg: rgba(245, 158, 11, 0.15);
+  --status-wait-border: rgba(251, 191, 36, 0.34);
+
+  --status-done-text: #a1a1aa;
+  --status-done-bg: #23232a;
+  --status-done-border: #34343f;
+
+  --status-danger-text: #fca5a5;
+  --status-danger-bg: rgba(239, 68, 68, 0.16);
+  --status-danger-border: rgba(248, 113, 113, 0.36);
+
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.34);
+  --shadow-elevated: 0 18px 42px rgba(0, 0, 0, 0.48);
+  --shadow-overlay: 0 28px 64px rgba(0, 0, 0, 0.68);
+}
+
 *,
 *::before,
 *::after {
@@ -3000,6 +3049,169 @@ button:not(:disabled):active {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ─── Theme Toggle Button & Dark Mode Surface Refinements ───────────────── */
+.theme-toggle-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--dur-instant) ease,
+    border-color var(--dur-instant) ease,
+    color var(--dur-instant) ease;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+}
+
+.theme-toggle-btn.is-darkbar {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f6;
+}
+
+.theme-toggle-btn.is-darkbar:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+html[data-theme="dark"] .jago-entry-topbar {
+  background: #141418;
+}
+
+html[data-theme="dark"] .jago-entry-contour {
+  opacity: 0.14;
+}
+
+html[data-theme="dark"] .jago-pwa-btn {
+  background: #1c1c22;
+  border-color: #2e2e37;
+  color: #f4f4f6;
+}
+
+html[data-theme="dark"] .jago-pwa-btn:hover {
+  background: #25252d;
+}
+
+html[data-theme="dark"] .jago-roast-pill {
+  background: rgba(229, 35, 51, 0.16);
+  border-color: rgba(255, 107, 119, 0.34);
+  color: #ff8a94;
+}
+
+html[data-theme="dark"] .jago-cart-showcase,
+html[data-theme="dark"] .jago-modal-card {
+  background: #18181d;
+  border-color: #2a2a32;
+}
+
+html[data-theme="dark"] .jago-shift-eyebrow {
+  color: #ff7a85;
+}
+
+html[data-theme="dark"] .jago-shift-tabs {
+  border-top-color: #2a2a32;
+}
+
+html[data-theme="dark"] .jago-shift-tab {
+  background: #202027;
+  border-color: #2e2e38;
+  color: #d4d4d8;
+}
+
+html[data-theme="dark"] .jago-shift-tab:hover {
+  background: #292932;
+}
+
+html[data-theme="dark"] .jago-shift-tab.is-active {
+  background: #e52333;
+  border-color: #e52333;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .jago-id-front {
+  background: #16161b;
+  border-color: #32323c;
+}
+
+html[data-theme="dark"] .jago-id-back {
+  background: #1a1a20;
+  border-color: #32323c;
+  color: #f4f4f6;
+}
+
+html[data-theme="dark"] .jago-id-slot-light {
+  background: #0e0e11;
+  border-color: #2e2e36;
+}
+
+html[data-theme="dark"] .jago-id-back-bar,
+html[data-theme="dark"] .jago-id-back-links,
+html[data-theme="dark"] .auth-brand,
+html[data-theme="dark"] .auth-switch {
+  border-color: #2a2a32;
+}
+
+html[data-theme="dark"] .jago-id-return-btn,
+html[data-theme="dark"] .jago-modal-close {
+  background: #24242c;
+  border-color: #343440;
+  color: #f4f4f6;
+}
+
+html[data-theme="dark"] .jago-id-return-btn:hover {
+  background: #2e2e38;
+}
+
+html[data-theme="dark"] .jago-id-holder-stamp {
+  background: rgba(229, 35, 51, 0.18);
+  color: #ff8a94;
+}
+
+html[data-theme="dark"] .jago-id-back .auth-form input,
+html[data-theme="dark"] .auth-form input,
+html[data-theme="dark"] .auth-form select {
+  background: #121216;
+  border-color: #32323c;
+  color: #f4f4f6;
+}
+
+html[data-theme="dark"] .jago-modal-step-box {
+  background: #202027;
+  border-color: #2e2e38;
+}
+
+html[data-theme="dark"] .auth-shell {
+  background: radial-gradient(circle at 50% 0%, rgba(229, 35, 51, 0.12) 0%, var(--bg-canvas) 54%);
+}
+
+html[data-theme="dark"] .mitra-ticket {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, #18181d 100%);
+}
+
+html[data-theme="dark"] .home-cart-card {
+  border-color: rgba(255, 107, 119, 0.34);
+  background: linear-gradient(135deg, rgba(229, 35, 51, 0.14) 0%, #18181d 100%);
+}
+
+html[data-theme="dark"] .swap-banner-incoming {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, #18181d 100%);
+}
+
+html[data-theme="dark"] .skeleton-block {
+  background: linear-gradient(90deg, #1b1b21 0%, #26262f 48%, #1b1b21 100%);
+  background-size: 220% 100%;
 }
 
 /* ─── Responsive & Reduced Motion ───────────────────────────────────────── */

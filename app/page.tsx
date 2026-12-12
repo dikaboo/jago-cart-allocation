@@ -5,6 +5,7 @@ import { AdminPreview } from "@/app/components/admin-preview";
 import { AllocationBoard } from "@/app/components/allocation-board";
 import { BrandMark } from "@/app/components/brand-mark";
 import { LogoutButton } from "@/app/components/logout-button";
+import { ThemeToggle } from "@/app/components/theme-toggle";
 import { PushReminderBanner } from "@/app/components/push-reminder-banner";
 import { WindowTimestamp } from "@/app/components/window-timestamp";
 import { RealtimeRefresh } from "@/app/components/realtime-refresh";
@@ -297,6 +298,7 @@ export default async function Home({
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span className={`role role-${user.role.toLowerCase()}`}>{user.role}</span>
+            <ThemeToggle darkBar />
             <LogoutButton dark />
           </div>
         </div>
