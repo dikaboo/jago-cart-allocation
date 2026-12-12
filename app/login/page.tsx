@@ -270,90 +270,67 @@ export default function LoginPage() {
 
       {/* Main Split Editorial & 3D ID Card Stage */}
       <main className="jago-entry-main">
-        {/* Left: Warm Jago Coffee Editorial Story & Electric Cart Vector */}
+        {/* Left: Official Jago Coffee Brand Story & Schedule Showcase */}
         <section className="jago-story" aria-label="Informasi jadwal operasional Jago Cart">
-          <div className="jago-roast-pill">Armada Harian · 140 Unit</div>
+          <div className="jago-roast-pill">Cafe on Wheels · Anytime, Anywhere</div>
 
           <div>
-            <h2 className="jago-story-title">
-              Siap seduh &amp; keliling besok,
-              <br />
-              mulai dari satu kartu akses.
-            </h2>
+            <h2 className="jago-story-title">Kopi untuk Dibawa Pergi.</h2>
           </div>
 
           <p className="jago-story-lead">
-            Portal resmi Jagoan Bekasi Selatan untuk konfirmasi cart pegangan harian, pinjam-pakai saat rekan libur, dan
-            pemilihan unit sesi malam secara tertib.
+            Portal resmi armada <strong>140 unit Jago Coffee</strong> Depot Bekasi Selatan untuk konfirmasi cart
+            pegangan harian, pinjam-pakai saat rekan libur, dan pemilihan unit sesi malam secara tertib.
           </p>
 
           <div className="jago-cart-showcase">
-            <div className="jago-cart-showcase-top">
-              {/* Hand-crafted minimalist vector of the Jago Electric Coffee Cart */}
-              <svg
-                className="jago-cart-svg"
-                width="108"
-                height="76"
-                viewBox="0 0 120 84"
-                fill="none"
-                aria-hidden="true"
-              >
-                <line x1="6" y1="74" x2="114" y2="74" stroke="#C9BBA8" strokeWidth="1.5" strokeLinecap="round" />
-                <path
-                  d="M24 22C24 12 42 7 58 7C74 7 90 12 90 22H24Z"
-                  fill="#C85A32"
-                  stroke="#231A16"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <line x1="57" y1="22" x2="57" y2="36" stroke="#231A16" strokeWidth="2" />
-                <rect x="28" y="36" width="54" height="26" rx="4" fill="#231A16" />
-                <rect x="34" y="42" width="22" height="6" rx="1.5" fill="#F5EFE6" />
-                <circle cx="71" cy="49" r="5" stroke="#D96B43" strokeWidth="1.8" />
-                <path
-                  d="M82 46H94L100 62"
-                  stroke="#231A16"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M91 34H97L94 46"
-                  stroke="#231A16"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="40" cy="65" r="8" fill="#FAF6F0" stroke="#231A16" strokeWidth="2.5" />
-                <circle cx="40" cy="65" r="2.5" fill="#C85A32" />
-                <circle cx="99" cy="65" r="8" fill="#FAF6F0" stroke="#231A16" strokeWidth="2.5" />
-                <circle cx="99" cy="65" r="2.5" fill="#C85A32" />
-              </svg>
-
-              <div>
-                <div className="jago-shift-eyebrow">{activeShift.eyebrow}</div>
-                <div className="jago-shift-heading">{activeShift.heading}</div>
-                <p className="jago-shift-copy">{activeShift.copy}</p>
-              </div>
+            <div className="jago-coffee-photo-strip">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/jago-coffee-banner.jpg"
+                alt="Jago Coffee — Kopi untuk Dibawa Pergi"
+                className="jago-coffee-photo-img"
+              />
             </div>
 
-            <div className="jago-shift-tabs" role="tablist" aria-label="Jadwal tiga sesi malam">
-              {SHIFTS.map((item, idx) => {
-                const selected = shiftIdx === idx;
-                return (
-                  <button
-                    key={item.time}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    className={selected ? "jago-shift-tab is-active" : "jago-shift-tab"}
-                    onClick={() => setShiftIdx(idx as ShiftIndex)}
-                  >
-                    <span className="jago-shift-tab-time">{item.time}</span>
-                    <span className="jago-shift-tab-label">{item.label}</span>
-                  </button>
-                );
-              })}
+            <div className="jago-cart-showcase-body">
+              <div className="jago-cart-showcase-top">
+                <div className="jago-showcase-logo-wrap" aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/jago-logo-mark.jpg"
+                    alt=""
+                    width={54}
+                    height={54}
+                    className="jago-showcase-logo-img"
+                  />
+                </div>
+
+                <div>
+                  <div className="jago-shift-eyebrow">{activeShift.eyebrow}</div>
+                  <div className="jago-shift-heading">{activeShift.heading}</div>
+                  <p className="jago-shift-copy">{activeShift.copy}</p>
+                </div>
+              </div>
+
+              <div className="jago-shift-tabs" role="tablist" aria-label="Jadwal tiga sesi malam">
+                {SHIFTS.map((item, idx) => {
+                  const selected = shiftIdx === idx;
+                  return (
+                    <button
+                      key={item.time}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      className={selected ? "jago-shift-tab is-active" : "jago-shift-tab"}
+                      onClick={() => setShiftIdx(idx as ShiftIndex)}
+                    >
+                      <span className="jago-shift-tab-time">{item.time}</span>
+                      <span className="jago-shift-tab-label">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
