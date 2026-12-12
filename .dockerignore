@@ -1,0 +1,14 @@
+.git
+.gitignore
+.next
+.vercel
+node_modules
+.env
+.env.local
+.env.*.local
+npm-debug.log*
+README.md
+Design.md
+tests
+supabase
+scripts
