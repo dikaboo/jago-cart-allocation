@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
+import { DepotParkingMap, type ParkingMapSlotState } from "@/app/components/depot-parking-map";
 import { Toast, type ToastType } from "@/app/components/toast";
 import { formatJakartaTime, type RiderOffDayRow, type SwapRequestRow } from "@/app/lib/allocation";
 import { broadcastRealtimeEvent } from "@/app/lib/realtime";
@@ -90,6 +91,7 @@ export function AllocationBoard({
   const [now, setNow] = useState(() => Date.now());
   const [search, setSearch] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [viewMode, setViewMode] = useState<"map" | "grid">("map");
   const [toast, setToast] = useState<{ type: ToastType; title: string; message: string } | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
 
@@ -871,23 +873,43 @@ export function AllocationBoard({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <div className="mitra-filter-pills" role="group" aria-label="Filter tampilan cart">
-          <button
-            type="button"
-            className="mitra-filter-pill"
-            aria-pressed={!onlyAvailable}
-            onClick={() => setOnlyAvailable(false)}
-          >
-            Semua ({carts.length})
-          </button>
-          <button
-            type="button"
-            className="mitra-filter-pill"
-            aria-pressed={onlyAvailable}
-            onClick={() => setOnlyAvailable(true)}
-          >
-            Tersedia ({availableCount})
-          </button>
+        <div className="mitra-toolbar-controls">
+          <div className="mitra-filter-pills" role="group" aria-label="Mode tampilan cart">
+            <button
+              type="button"
+              className="mitra-filter-pill"
+              aria-pressed={viewMode === "map"}
+              onClick={() => setViewMode("map")}
+            >
+              Denah Parkir
+            </button>
+            <button
+              type="button"
+              className="mitra-filter-pill"
+              aria-pressed={viewMode === "grid"}
+              onClick={() => setViewMode("grid")}
+            >
+              Daftar
+            </button>
+          </div>
+          <div className="mitra-filter-pills" role="group" aria-label="Filter tampilan cart">
+            <button
+              type="button"
+              className="mitra-filter-pill"
+              aria-pressed={!onlyAvailable}
+              onClick={() => setOnlyAvailable(false)}
+            >
+              Semua ({carts.length})
+            </button>
+            <button
+              type="button"
+              className="mitra-filter-pill"
+              aria-pressed={onlyAvailable}
+              onClick={() => setOnlyAvailable(true)}
+            >
+              Tersedia ({availableCount})
+            </button>
+          </div>
         </div>
       </div>
 
@@ -909,6 +931,72 @@ export function AllocationBoard({
             Hapus filter
           </button>
         </div>
+      ) : viewMode === "map" ? (
+        (() => {
+          const matchingIds = new Set(filteredCarts.map((c) => c.id));
+          const hasFilterActive = Boolean(search.trim()) || onlyAvailable;
+          const mapSlots: ParkingMapSlotState[] = carts.map((cart) => {
+            const allocation = allocationByCart.get(cart.id);
+            const unavailable = cart.status === "UNAVAILABLE";
+            const liveAllocated = liveTaken?.cycleId === cycleId && liveTaken.cartIds.includes(cart.id);
+            const allocated = Boolean(allocation) || liveAllocated;
+            const own = allocation?.user_id === currentUserId;
+            const isMyHome = homeCart?.id === cart.id;
+            const isBusy = busyCartId === cart.id;
+            const holderName = allocation?.user_name ?? cart.assigned_user_name ?? null;
+            const ownerId = allocation?.user_id ?? cart.assigned_user_id ?? null;
+            const holderIsOff = Boolean(cart.assigned_user_id && offDayUserIds.has(cart.assigned_user_id));
+
+            const isSwappableTarget = Boolean(
+              hasHomeCartLock &&
+                canRequestSwap &&
+                !unavailable &&
+                ownerId &&
+                ownerId !== currentUserId,
+            );
+
+            const isLockedOtherHome = Boolean(
+              isRegularNormalMode &&
+                cart.assigned_user_id &&
+                cart.assigned_user_id !== currentUserId &&
+                !holderIsOff,
+            );
+
+            const isSelectableNormal = Boolean(
+              !hasHomeCartLock && canAllocate && !unavailable && !allocated && !isLockedOtherHome,
+            );
+
+            const isSelectableHome = Boolean(hasHomeCartLock && isMyHome && canAllocate && !unavailable && !allocated);
+            const interactive = isSelectableHome || isSwappableTarget || isSelectableNormal;
+            const disabled = !interactive || Boolean(busyCartId) || swapBusy || offDayBusy;
+
+            const reasonLabel =
+              cart.unavailable_reason === "MAINTENANCE"
+                ? "Maintenance"
+                : cart.unavailable_reason === "DAMAGED"
+                  ? "Rusak"
+                  : "Tidak tersedia";
+
+            return {
+              cart,
+              unavailable,
+              allocated,
+              own,
+              isMyHome,
+              isBusy,
+              holderName,
+              holderIsOff,
+              isSwappableTarget,
+              isLockedOtherHome,
+              interactive,
+              disabled,
+              reasonLabel,
+              dimmed: hasFilterActive && !matchingIds.has(cart.id),
+            };
+          });
+
+          return <DepotParkingMap slots={mapSlots} onSelectCart={handleChipClick} />;
+        })()
       ) : (
         <div className="cart-grid">
           {filteredCarts.map((cart) => {

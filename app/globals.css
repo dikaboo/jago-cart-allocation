@@ -3642,3 +3642,401 @@ html[data-theme="dark"] .depot-announcement-icon {
     align-items: flex-start;
   }
 }
+
+/* ─── Interactive Depot Parking Bay Map (Cinema Seat-Picker Style) ────────── */
+.mitra-toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.parking-map-shell {
+  display: grid;
+  gap: 16px;
+}
+
+.parking-gate-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0 2px;
+}
+
+.parking-gate-arc {
+  width: min(100%, 440px);
+  height: 12px;
+  border-top: 3.5px solid #e52333;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  box-shadow: 0 -6px 18px rgba(229, 35, 51, 0.22);
+}
+
+.parking-gate-label {
+  margin-top: 2px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #141416;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.parking-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.parking-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.parking-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid transparent;
+}
+
+.parking-dot-avail {
+  background: #ecfdf5;
+  border-color: #10b981;
+}
+
+.parking-dot-off {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+
+.parking-dot-own {
+  background: #e52333;
+  border-color: #b41826;
+}
+
+.parking-dot-taken {
+  background: #e4e4e7;
+  border-color: #a1a1aa;
+}
+
+.parking-dot-unavail {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f4f4f5,
+    #f4f4f5 3px,
+    #d4d4d8 3px,
+    #d4d4d8 6px
+  );
+  border-color: #a1a1aa;
+}
+
+.parking-blocks {
+  display: grid;
+  gap: 14px;
+}
+
+.parking-block {
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  padding: 14px 16px 16px;
+}
+
+.parking-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.parking-block-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.parking-block-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #141416;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.parking-block-range {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.parking-block-count {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.parking-block-count strong {
+  color: var(--status-avail-text);
+}
+
+.parking-block-rows {
+  display: grid;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.parking-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+  min-width: 520px;
+}
+
+.parking-wing {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.parking-aisle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px dashed var(--border-subtle);
+  border-right: 1px dashed var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+/* Individual Mini Cart Bay Slot */
+.parking-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 7px 4px 5px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease,
+    background-color 120ms ease,
+    box-shadow 120ms ease,
+    opacity 150ms ease;
+}
+
+.parking-slot:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(20, 20, 22, 0.1);
+}
+
+.parking-slot:not(:disabled):active {
+  transform: translateY(0);
+}
+
+.parking-slot:disabled {
+  cursor: not-allowed;
+}
+
+/* Charging dock indicator bar at the top of each parking bay */
+.parking-slot-dock {
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.35;
+  margin-bottom: 2px;
+}
+
+.parking-slot-num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.parking-slot-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+/* Slot Status Variants */
+.parking-slot-avail {
+  background: #ecfdf5;
+  border-color: #34d399;
+  color: #065f46;
+}
+
+.parking-slot-avail:not(:disabled):hover {
+  background: #d1fae5;
+  border-color: #059669;
+}
+
+.parking-slot-off {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.parking-slot-off:not(:disabled):hover {
+  background: #fef3c7;
+  border-color: #d97706;
+}
+
+.parking-slot-own {
+  background: #e52333;
+  border-color: #b41826;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(229, 35, 51, 0.28);
+}
+
+.parking-slot-own .parking-slot-dock {
+  background: #ffffff;
+  opacity: 0.7;
+}
+
+.parking-slot-swap {
+  background: #ffffff;
+  border-color: #e52333;
+  border-style: dashed;
+  color: #c91b29;
+}
+
+.parking-slot-swap:not(:disabled):hover {
+  background: #fef2f2;
+}
+
+.parking-slot-taken {
+  background: #f4f4f5;
+  border-color: #d4d4d8;
+  color: #71717a;
+}
+
+.parking-slot-unavail {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f4f4f5,
+    #f4f4f5 5px,
+    #e4e4e7 5px,
+    #e4e4e7 10px
+  );
+  border-color: #d4d4d8;
+  color: #71717a;
+  opacity: 0.72;
+}
+
+.parking-slot-dimmed {
+  opacity: 0.22;
+  filter: grayscale(0.6);
+}
+
+/* Dark Mode Overrides for Parking Bay Map */
+html[data-theme="dark"] .parking-gate-label,
+html[data-theme="dark"] .parking-block-badge {
+  background: #27272c;
+  color: #f5f5f6;
+  border: 1px solid #3f3f46;
+}
+
+html[data-theme="dark"] .parking-slot-avail {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+html[data-theme="dark"] .parking-slot-avail:not(:disabled):hover {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: #34d399;
+}
+
+html[data-theme="dark"] .parking-slot-off {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.48);
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .parking-slot-swap {
+  background: rgba(229, 35, 51, 0.12);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .parking-slot-taken {
+  background: #1c1c20;
+  border-color: #2e2e34;
+  color: #71717a;
+}
+
+html[data-theme="dark"] .parking-slot-unavail {
+  background: repeating-linear-gradient(
+    -45deg,
+    #1a1a1e,
+    #1a1a1e 5px,
+    #26262c 5px,
+    #26262c 10px
+  );
+  border-color: #323238;
+  color: #71717a;
+}
+
+html[data-theme="dark"] .parking-dot-avail {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #34d399;
+}
+
+html[data-theme="dark"] .parking-dot-off {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: #fbbf24;
+}
+
+html[data-theme="dark"] .parking-dot-taken {
+  background: #26262c;
+  border-color: #52525b;
+}
+
+html[data-theme="dark"] .parking-dot-unavail {
+  background: repeating-linear-gradient(
+    -45deg,
+    #1a1a1e,
+    #1a1a1e 3px,
+    #323238 3px,
+    #323238 6px
+  );
+  border-color: #52525b;
+}
