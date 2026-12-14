@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Koneksi Terputus · Jago Cart</title>
+    <meta name="theme-color" content="#141416" />
+    <style>
+      :root {
+        --bg: #f7f7f6;
+        --card: #ffffff;
+        --border: #e5e5e3;
+        --text: #141416;
+        --muted: #5e5e66;
+        --accent: #e52333;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f0f11;
+          --card: #18181c;
+          --border: #2b2b31;
+          --text: #f5f5f6;
+          --muted: #a1a1aa;
+          --accent: #ee2b3b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        padding: 28px 24px;
+        border-radius: 22px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.08);
+        text-align: center;
+      }
+      .pill {
+        display: inline-block;
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: rgba(229, 35, 51, 0.12);
+        color: var(--accent);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+      .icon {
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 16px;
+        border-radius: 16px;
+        background: rgba(229, 35, 51, 0.1);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0 0 22px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      button {
+        width: 100%;
+        min-height: 46px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--accent);
+        color: #ffffff;
+        font-size: 14.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="alert">
+      <div class="icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 2l20 20" stroke-linecap="round" />
+          <path d="M8.5 16.5a5 5 0 0 1 7 0" stroke-linecap="round" />
+          <path d="M5 12.8a10 10 0 0 1 5.2-2.6" stroke-linecap="round" />
+          <path d="M16.5 11.1c.9.5 1.8 1.1 2.5 1.7" stroke-linecap="round" />
+          <circle cx="12" cy="20" r="1" fill="currentColor" />
+        </svg>
+      </div>
+      <span class="pill">Jago Cart · Depot Bekasi Selatan</span>
+      <h1>Sinyal Internet Terputus</h1>
+      <p>
+        Perangkatmu sedang tidak terhubung ke jaringan 4G/Wi-Fi. Cek koneksi internet lalu muat ulang untuk melihat
+        status cart terbaru.
+      </p>
+      <button type="button" onclick="window.location.reload()">Coba Muat Ulang</button>
+    </main>
+  </body>
+</html>
