@@ -155,6 +155,7 @@ export async function sendWebPushNotification(
         Urgency: "high",
       },
       body: new Uint8Array(bodyBytes),
+      signal: AbortSignal.timeout(6_000),
     });
 
     if (response.ok) {
@@ -176,4 +177,36 @@ export async function sendWebPushNotification(
       error: cause instanceof Error ? cause.message : "Push request failed",
     };
   }
+}
+
+/**
+ * Dispatches Web Push notifications in bounded concurrency chunks (default 20)
+ * so depot-wide broadcasts never saturate outbound sockets or CPU.
+ */
+export async function sendWebPushBatch<T extends PushSubscriptionTarget & { id: string }>(
+  targets: T[],
+  message: PushMessagePayload,
+  vapid: VapidConfig,
+  batchSize = 20,
+): Promise<{ sentCount: number; expiredIds: string[] }> {
+  let sentCount = 0;
+  const expiredIds: string[] = [];
+
+  for (let i = 0; i < targets.length; i += batchSize) {
+    const chunk = targets.slice(i, i + batchSize);
+    const results = await Promise.all(
+      chunk.map(async (sub) => {
+        const res = await sendWebPushNotification(
+          { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
+          message,
+          vapid,
+        );
+        if (!res.ok && res.expired) expiredIds.push(sub.id);
+        return res.ok;
+      }),
+    );
+    sentCount += results.filter(Boolean).length;
+  }
+
+  return { sentCount, expiredIds };
 }

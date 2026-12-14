@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { optionalTrimmedString, readJsonBody, sameOriginError } from "@/lib/http";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
-import { getVapidConfig, sendWebPushNotification } from "@/lib/web-push";
+import { getVapidConfig, sendWebPushBatch } from "@/lib/web-push";
 
 type PublishAnnouncementBody = {
   title?: string;
@@ -122,24 +122,18 @@ export async function POST(request: Request) {
             .select("id, endpoint, p256dh, auth")
             .in("user_id", riderIds);
 
-          const expiredIds: string[] = [];
-          const results = await Promise.all(
-            (subs ?? []).map(async (sub) => {
-              const res = await sendWebPushNotification(
-                { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
-                {
-                  title: `Info Depot: ${title}`,
-                  body: message.length > 180 ? `${message.slice(0, 177)}...` : message,
-                  tag: `jago-announcement-${inserted.id}`,
-                  url: "/",
-                },
-                vapid,
-              );
-              if (!res.ok && res.expired) expiredIds.push(sub.id);
-              return res.ok;
-            }),
+          const { sentCount, expiredIds } = await sendWebPushBatch(
+            subs ?? [],
+            {
+              title: `Info Depot: ${title}`,
+              body: message.length > 180 ? `${message.slice(0, 177)}...` : message,
+              tag: `jago-announcement-${inserted.id}`,
+              url: "/",
+            },
+            vapid,
+            20,
           );
-          pushSent = results.filter(Boolean).length;
+          pushSent = sentCount;
 
           if (expiredIds.length > 0) {
             await admin.from("push_subscriptions").delete().in("id", expiredIds);
