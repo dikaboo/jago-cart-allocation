@@ -28,10 +28,13 @@ export function RealtimeRefresh({ includeUsers = false }: { includeUsers?: boole
       // on the periodic fallback timer.
       if (document.visibilityState !== "visible") return;
       if (refreshTimeout !== null) return;
+      // Add small random jitter (800–2000ms) to prevent thundering-herd spikes
+      // when 140+ connected riders receive a broadcast at the exact same moment.
+      const jitterMs = 800 + Math.floor(Math.random() * 1_200);
       refreshTimeout = window.setTimeout(() => {
         refreshTimeout = null;
         router.refresh();
-      }, 1_000);
+      }, jitterMs);
     };
 
     const channel = supabase

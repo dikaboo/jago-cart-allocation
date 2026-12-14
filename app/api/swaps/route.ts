@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { optionalTrimmedString, readJsonBody, sameOriginError } from "@/lib/http";
+import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getVapidConfig, sendWebPushNotification } from "@/lib/web-push";
 
 type CreateSwapBody = {
@@ -57,6 +58,14 @@ export async function POST(request: Request) {
   if (!authData.user) {
     return NextResponse.json({ error: "Sesi login berakhir." }, { status: 401 });
   }
+
+  const rateLimited = enforceRateLimit({
+    scope: "swaps",
+    identifier: `${authData.user.id}:${getClientIp(request)}`,
+    limit: 15,
+    windowMs: 60_000,
+  });
+  if (rateLimited) return rateLimited;
 
   const parsed = await readJsonBody<CreateSwapBody>(request);
   if (!parsed.ok) return parsed.response;
@@ -116,6 +125,14 @@ export async function PATCH(request: Request) {
   if (!authData.user) {
     return NextResponse.json({ error: "Sesi login berakhir." }, { status: 401 });
   }
+
+  const rateLimited = enforceRateLimit({
+    scope: "swaps",
+    identifier: `${authData.user.id}:${getClientIp(request)}`,
+    limit: 15,
+    windowMs: 60_000,
+  });
+  if (rateLimited) return rateLimited;
 
   const parsed = await readJsonBody<RespondSwapBody>(request);
   if (!parsed.ok) return parsed.response;
