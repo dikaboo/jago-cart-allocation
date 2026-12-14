@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/app/components/confirm-dialog";
 import { Toast, type ToastType } from "@/app/components/toast";
-import { formatJakartaTime, type SwapRequestRow } from "@/app/lib/allocation";
+import { formatJakartaTime, type RiderOffDayRow, type SwapRequestRow } from "@/app/lib/allocation";
 import { broadcastRealtimeEvent } from "@/app/lib/realtime";
 
 type Cart = {
@@ -38,6 +38,7 @@ type Props = {
   carts: Cart[];
   allocations: Allocation[];
   swapRequests?: SwapRequestRow[];
+  offDays?: RiderOffDayRow[];
   currentUserId: string | null;
   isWindowOpen: boolean;
   allocationPaused: boolean;
@@ -55,6 +56,7 @@ export function AllocationBoard({
   carts,
   allocations,
   swapRequests = [],
+  offDays = [],
   currentUserId,
   isWindowOpen,
   allocationPaused,
@@ -65,6 +67,10 @@ export function AllocationBoard({
   const router = useRouter();
   const [busyCartId, setBusyCartId] = useState<string | null>(null);
   const [swapBusy, setSwapBusy] = useState(false);
+  const [offDayBusy, setOffDayBusy] = useState(false);
+  const [offDayModalOpen, setOffDayModalOpen] = useState(false);
+  const [offDayReason, setOffDayReason] = useState("");
+  const [demoOffDay, setDemoOffDay] = useState<RiderOffDayRow | null>(null);
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState<Cart | null>(null);
   const [swapTargetCart, setSwapTargetCart] = useState<Cart | null>(null);
@@ -186,6 +192,24 @@ export function AllocationBoard({
   const isRegularNormalMode = role === "REGULAR" && !replacementOpen;
   const hasHomeCartLock = Boolean(isRegularNormalMode && homeCart);
 
+  const effectiveOffDays = useMemo(
+    () => (demoMode ? (demoOffDay ? [demoOffDay] : offDays) : offDays),
+    [demoMode, demoOffDay, offDays],
+  );
+  const offDayUserIds = useMemo(() => new Set(effectiveOffDays.map((o) => o.user_id)), [effectiveOffDays]);
+  const ownOffDay = useMemo(
+    () => effectiveOffDays.find((o) => o.user_id === currentUserId) ?? null,
+    [currentUserId, effectiveOffDays],
+  );
+  const canDeclareOffDay = Boolean(
+    cycleId &&
+      currentUserId &&
+      role === "REGULAR" &&
+      effectiveStatus !== "FINAL" &&
+      !ownAllocation &&
+      !ownOffDay,
+  );
+
   const canAllocate = Boolean(
     cycleId &&
       currentUserId &&
@@ -193,6 +217,7 @@ export function AllocationBoard({
       !allocationPaused &&
       timedWindowOpen &&
       !ownAllocation &&
+      !ownOffDay &&
       (!replacementSession || replacementOpen),
   );
 
@@ -213,6 +238,7 @@ export function AllocationBoard({
       timedWindowOpen &&
       myEffectiveSwapCart &&
       myEffectiveSwapCart.status === "ACTIVE" &&
+      !ownOffDay &&
       !outgoingSwap,
   );
 
@@ -504,6 +530,99 @@ export function AllocationBoard({
     }
   }
 
+  async function submitOffDay() {
+    if (!cycleId || offDayBusy) return;
+    setOffDayBusy(true);
+    try {
+      if (demoMode && currentUserId) {
+        setDemoOffDay({
+          id: `demo-off-${Date.now()}`,
+          allocation_cycle_id: cycleId,
+          user_id: currentUserId,
+          cart_id: homeCart?.id ?? null,
+          reason: offDayReason.trim() || null,
+          created_at: new Date().toISOString(),
+        });
+        setOffDayModalOpen(false);
+        setOffDayReason("");
+        setToast({
+          type: "success",
+          title: "Status Libur Tercatat (Demo)",
+          message: homeCart
+            ? `${homeCart.cart_number} dilepas untuk 1 siklus ini. Cart pegangan tetapmu aman untuk besoknya.`
+            : "Status liburmu tercatat untuk siklus ini.",
+        });
+        return;
+      }
+
+      const response = await fetch("/api/off-day", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cycleId, reason: offDayReason.trim() || undefined }),
+      });
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setToast({ type: "error", title: "Gagal mencatat libur", message: result.error ?? "Coba lagi." });
+        return;
+      }
+
+      setOffDayModalOpen(false);
+      setOffDayReason("");
+      await broadcastRealtimeEvent("off_day_updated", { cycleId });
+      setToast({
+        type: "success",
+        title: "Status Libur Tercatat",
+        message: homeCart
+          ? `${homeCart.cart_number} dilepas khusus untuk siklus ini agar bisa dipakai rekan lain. Besoknya tetap milikmu.`
+          : "Status liburmu tercatat untuk siklus ini.",
+      });
+      router.refresh();
+    } catch {
+      setToast({ type: "error", title: "Koneksi bermasalah", message: "Coba ulangi beberapa saat lagi." });
+    } finally {
+      setOffDayBusy(false);
+    }
+  }
+
+  async function cancelOffDay() {
+    if (!cycleId || offDayBusy) return;
+    setOffDayBusy(true);
+    try {
+      if (demoMode) {
+        setDemoOffDay(null);
+        setToast({
+          type: "success",
+          title: "Status Libur Dibatalkan (Demo)",
+          message: "Kamu bisa kembali mengonfirmasi cart peganganmu.",
+        });
+        return;
+      }
+
+      const response = await fetch("/api/off-day", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cycleId }),
+      });
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setToast({ type: "error", title: "Tidak dapat dibatalkan", message: result.error ?? "Coba lagi." });
+        return;
+      }
+
+      await broadcastRealtimeEvent("off_day_updated", { cycleId });
+      setToast({
+        type: "success",
+        title: "Status Libur Dibatalkan",
+        message: "Kamu kembali aktif dan dapat mengonfirmasi cart peganganmu.",
+      });
+      router.refresh();
+    } catch {
+      setToast({ type: "error", title: "Koneksi bermasalah", message: "Coba ulangi beberapa saat lagi." });
+    } finally {
+      setOffDayBusy(false);
+    }
+  }
+
   const isSwappedAllocation = Boolean(ownCart && homeCart && ownCart.id !== homeCart.id);
 
   return (
@@ -618,6 +737,38 @@ export function AllocationBoard({
           </div>
           <span className="badge badge-green">✓ Terkonfirmasi</span>
         </div>
+      ) : ownOffDay ? (
+        <div className="off-day-card" role="status">
+          <div>
+            <p className="eyebrow" style={{ color: "var(--status-wait-text)", marginBottom: 2 }}>
+              STATUS: LIBUR UNTUK SIKLUS INI
+            </p>
+            <div className="mitra-ticket-code" style={{ color: "var(--text-primary)", fontSize: 22 }}>
+              {homeCart ? `${homeCart.cart_number} Dilepas (1 Hari)` : "Tercatat Libur"}
+            </div>
+            <p className="muted" style={{ margin: 0 }}>
+              {homeCart
+                ? `Unit ${homeCart.cart_number} dibuka sementara agar bisa dipinjam rekan lain untuk siklus ini. Status cart pegangan tetapmu untuk hari berikutnya tetap aman.`
+                : "Kamu tercatat libur untuk siklus ini."}
+              {ownOffDay.reason ? (
+                <>
+                  <br />
+                  Catatan: <em>&ldquo;{ownOffDay.reason}&rdquo;</em>
+                </>
+              ) : null}
+            </p>
+          </div>
+          {effectiveStatus !== "FINAL" ? (
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={offDayBusy}
+              onClick={() => void cancelOffDay()}
+            >
+              {offDayBusy ? "Memproses..." : "Batalkan Libur"}
+            </button>
+          ) : null}
+        </div>
       ) : hasHomeCartLock && homeCart ? (
         homeCart.status === "UNAVAILABLE" ? (
           <div className="mitra-replacement-banner" role="status">
@@ -641,18 +792,33 @@ export function AllocationBoard({
               </div>
               <p className="muted" style={{ margin: 0 }}>
                 {timedWindowOpen
-                  ? "Konfirmasi 1 klik untuk memakai cart peganganmu besok, atau ketuk cart mitra lain di bawah untuk mengajak tukar."
-                  : "Tombol konfirmasi akan terbuka otomatis saat Sesi Regular dimulai."}
+                  ? "Konfirmasi 1 klik untuk memakai cart peganganmu besok, atau lepas 1 hari bila kamu libur."
+                  : "Tombol konfirmasi terbuka saat Sesi Regular dimulai. Jika besok libur, kamu sudah bisa lepas cart dari sekarang."}
               </p>
             </div>
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={!canAllocate || Boolean(busyCartId)}
-              onClick={() => handleChipClick(homeCart)}
-            >
-              {busyCartId === homeCart.id ? "Menyimpan..." : `✓ Konfirmasi ${homeCart.cart_number}`}
-            </button>
+            <div className="home-cart-actions">
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!canAllocate || Boolean(busyCartId)}
+                onClick={() => handleChipClick(homeCart)}
+              >
+                {busyCartId === homeCart.id ? "Menyimpan..." : `✓ Konfirmasi ${homeCart.cart_number}`}
+              </button>
+              {canDeclareOffDay ? (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={offDayBusy}
+                  onClick={() => {
+                    setOffDayReason("");
+                    setOffDayModalOpen(true);
+                  }}
+                >
+                  Besok Saya Libur
+                </button>
+              ) : null}
+            </div>
           </div>
         )
       ) : null}
@@ -755,6 +921,7 @@ export function AllocationBoard({
             const isBusy = busyCartId === cart.id;
             const holderName = allocation?.user_name ?? cart.assigned_user_name ?? null;
             const ownerId = allocation?.user_id ?? cart.assigned_user_id ?? null;
+            const holderIsOff = Boolean(cart.assigned_user_id && offDayUserIds.has(cart.assigned_user_id));
 
             const isSwappableTarget = Boolean(
               hasHomeCartLock &&
@@ -769,13 +936,18 @@ export function AllocationBoard({
                 canAllocate &&
                 !unavailable &&
                 !allocated &&
-                !(isRegularNormalMode && cart.assigned_user_id && cart.assigned_user_id !== currentUserId),
+                !(
+                  isRegularNormalMode &&
+                  cart.assigned_user_id &&
+                  cart.assigned_user_id !== currentUserId &&
+                  !holderIsOff
+                ),
             );
 
             const isSelectableHome = Boolean(hasHomeCartLock && isMyHome && canAllocate && !unavailable && !allocated);
 
             const interactive = isSelectableHome || isSwappableTarget || isSelectableNormal;
-            const disabled = !interactive || Boolean(busyCartId) || swapBusy;
+            const disabled = !interactive || Boolean(busyCartId) || swapBusy || offDayBusy;
 
             const reasonLabel =
               cart.unavailable_reason === "MAINTENANCE"
@@ -827,6 +999,8 @@ export function AllocationBoard({
                   <small style={{ color: "var(--action-link)" }}>⇄ {holderName ?? "Tukar"}</small>
                 ) : allocated ? (
                   <small>{allocation?.user_name ?? "Terisi"}</small>
+                ) : holderIsOff ? (
+                  <small style={{ color: "var(--status-avail-text)" }}>Dilepas (Libur)</small>
                 ) : holderName && isRegularNormalMode ? (
                   <small>🔒 {holderName}</small>
                 ) : (
@@ -918,6 +1092,82 @@ export function AllocationBoard({
                 onClick={() => void submitSwapRequest()}
               >
                 {swapBusy ? "Mengirim..." : "Kirim ajakan tukar"}
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
+
+      {/* Self-Declare Off-Day Modal */}
+      {offDayModalOpen ? (
+        <div className="confirm-backdrop" role="presentation" onMouseDown={() => setOffDayModalOpen(false)}>
+          <section
+            className="confirm-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="off-day-modal-title"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="confirm-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="4" width="18" height="18" rx="3" />
+                <path d="M16 2v4M8 2v4M3 10h18" strokeLinecap="round" />
+                <path d="m9 15 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+            <div className="confirm-content">
+              <p className="eyebrow">LEPAS CART 1 HARI (LIBUR)</p>
+              <h3 id="off-day-modal-title">
+                Tandai besok libur{homeCart ? ` & lepas ${homeCart.cart_number}` : ""}?
+              </h3>
+              <p style={{ marginBottom: 14 }}>
+                {homeCart ? (
+                  <>
+                    Unit <strong>{homeCart.cart_number}</strong> akan langsung dibuka agar bisa dipinjam rekan lain
+                    khusus untuk siklus ini. <strong>Cart pegangan tetapmu untuk hari berikutnya tetap aman.</strong>
+                  </>
+                ) : (
+                  "Kamu akan tercatat libur untuk siklus ini."
+                )}
+              </p>
+
+              <label
+                style={{
+                  display: "grid",
+                  gap: 6,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: "var(--text-primary)",
+                }}
+              >
+                Catatan singkat (opsional)
+                <input
+                  value={offDayReason}
+                  onChange={(e) => setOffDayReason(e.target.value)}
+                  maxLength={140}
+                  placeholder="Contoh: izin keluarga / jadwal libur mingguan"
+                  style={{
+                    width: "100%",
+                    minHeight: 40,
+                    padding: "8px 12px",
+                    borderRadius: 8,
+                    border: "1px solid var(--border-subtle)",
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="confirm-actions">
+              <button className="confirm-cancel" type="button" onClick={() => setOffDayModalOpen(false)}>
+                Batal
+              </button>
+              <button
+                className="confirm-submit"
+                type="button"
+                disabled={offDayBusy}
+                onClick={() => void submitOffDay()}
+              >
+                {offDayBusy ? "Menyimpan..." : "Ya, besok saya libur"}
               </button>
             </div>
           </section>

@@ -70,6 +70,7 @@ function allocationErrorMessage(message: string) {
     REPLACEMENT_WINDOW_ACTIVE: "Replacement Window sedang berlangsung. Tunggu user terdampak memilih cart pengganti.",
     NOT_ASSIGNED_HOME_CART: "Kamu hanya dapat mengonfirmasi cart pegangan tetap milikmu sendiri. Gunakan fitur Tukar Cart bila ingin bertukar unit.",
     CART_RESERVED_FOR_HOLDER: "Cart ini merupakan pegangan tetap mitra Regular lain dan tidak dapat diambil langsung.",
+    USER_DECLARED_OFF_DAY: "Kamu sedang berstatus Libur untuk siklus ini. Batalkan status libur terlebih dahulu jika ingin memilih cart.",
   };
 
   const code = Object.keys(knownErrors).find((item) => message.includes(item));

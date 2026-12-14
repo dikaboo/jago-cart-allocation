@@ -68,6 +68,33 @@ export type ReplacementSession = {
   replacement_end: string;
 };
 
+export type DepotAnnouncement = {
+  id: string;
+  title: string;
+  message: string;
+  tone: "info" | "warning" | "urgent";
+  is_active: boolean;
+  created_at: string;
+};
+
+export type RiderOffDayRow = {
+  id: string;
+  allocation_cycle_id: string;
+  user_id: string;
+  cart_id: string | null;
+  reason: string | null;
+  created_at: string;
+};
+
+export type MitraHistoryItem = {
+  id: string;
+  allocation_date: string;
+  cart_number: string;
+  allocation_type: "REGULAR" | "DAILY" | "REPLACEMENT";
+  status: "ALLOCATED" | "FINAL";
+  created_at: string;
+};
+
 export type AllocationPhase = {
   label: string;
   detail: string;

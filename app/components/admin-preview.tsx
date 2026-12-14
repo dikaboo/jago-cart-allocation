@@ -7,9 +7,12 @@ import {
   type AllocationRow,
   type CartRow,
   type CycleRow,
+  type DepotAnnouncement,
   type ReplacementSession,
+  type RiderOffDayRow,
   type UserRow,
 } from "@/app/lib/allocation";
+import { AdminAnnouncementPanel } from "./admin-announcement-panel";
 import { AdminCartWorkspace, type CartFilterKey } from "./admin-cart-workspace";
 import { AdminCycleControls } from "./admin-cycle-controls";
 import { AdminReplacementControls } from "./admin-replacement-controls";
@@ -47,6 +50,8 @@ type Props = {
   allocations: AllocationRow[];
   users: UserRow[];
   replacementSessions: ReplacementSession[];
+  activeAnnouncement?: DepotAnnouncement | null;
+  offDays?: RiderOffDayRow[];
   historyRows?: AllocationHistoryRow[];
   queueError?: string | null;
   demoMode?: boolean;
@@ -541,6 +546,32 @@ export function AdminPreview(props: Props) {
 
                 {/* 2. Web Push Reminder Quick Card on Beranda */}
                 <PushReminderBanner role="ADMIN" demoMode={props.demoMode} />
+
+                {/* 2b. Depot Broadcast Announcement Panel */}
+                <AdminAnnouncementPanel
+                  announcement={props.activeAnnouncement ?? null}
+                  demoMode={props.demoMode}
+                />
+
+                {/* 2c. Self-Declared Off-Day Summary (if any Regular riders released carts) */}
+                {props.offDays && props.offDays.length > 0 ? (
+                  <div className="admin-offday-strip" role="status">
+                    <div>
+                      <strong>{props.offDays.length} Mitra Regular tercatat libur untuk siklus ini</strong>
+                      <span className="muted" style={{ fontSize: "0.84rem", display: "block" }}>
+                        Cart pegangan mereka otomatis dibuka sementara agar bisa dipinjam rekan lain hari ini.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => navigateTo("cart", { cartFilter: "available" })}
+                      style={{ fontSize: "0.82rem", padding: "7px 12px" }}
+                    >
+                      Lihat cart tersedia
+                    </button>
+                  </div>
+                ) : null}
 
                 {/* 3. Interactive Cart Summary Cards */}
                 <section aria-label="Ringkasan ketersediaan cart" className={styles.metricGrid}>

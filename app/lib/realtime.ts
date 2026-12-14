@@ -1,6 +1,13 @@
 import { createClient } from "@/lib/supabase/client";
 
-type RealtimeEvent = "cycle_updated" | "cart_updated" | "replacement_updated" | "allocation_updated" | "swap_updated";
+type RealtimeEvent =
+  | "cycle_updated"
+  | "cart_updated"
+  | "replacement_updated"
+  | "allocation_updated"
+  | "swap_updated"
+  | "announcement_updated"
+  | "off_day_updated";
 
 export async function broadcastRealtimeEvent(event: RealtimeEvent, payload: Record<string, unknown>) {
   const supabase = createClient();

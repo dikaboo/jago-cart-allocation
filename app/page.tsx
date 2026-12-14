@@ -4,7 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { AdminPreview } from "@/app/components/admin-preview";
 import { AllocationBoard } from "@/app/components/allocation-board";
 import { BrandMark } from "@/app/components/brand-mark";
+import { DepotAnnouncementBanner } from "@/app/components/depot-announcement-banner";
 import { LogoutButton } from "@/app/components/logout-button";
+import { MitraHistoryCard } from "@/app/components/mitra-history-card";
 import { ThemeToggle } from "@/app/components/theme-toggle";
 import { PushReminderBanner } from "@/app/components/push-reminder-banner";
 import { WindowTimestamp } from "@/app/components/window-timestamp";
@@ -17,7 +19,10 @@ import {
   type AllocationRow,
   type CartRow,
   type CycleRow,
+  type DepotAnnouncement,
+  type MitraHistoryItem,
   type ReplacementSession,
+  type RiderOffDayRow,
   type SwapRequestRow,
   type UserRow,
 } from "@/app/lib/allocation";
@@ -123,6 +128,9 @@ export default async function Home({
     { data: replacementWindowData, error: replacementWindowError },
     { data: homeAssignmentsData },
     { data: swapRequestsData },
+    { data: activeAnnouncementData },
+    { data: offDaysData },
+    { data: mitraHistoryData },
   ] = await Promise.all([
     supabase.from("carts").select("id, cart_number, status, unavailable_reason, notes").order("cart_number"),
     cycleRow
@@ -163,6 +171,29 @@ export default async function Home({
           .eq("allocation_cycle_id", cycleRow.id)
           .eq("status", "PENDING")
           .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    supabase
+      .from("depot_announcements")
+      .select("id, title, message, tone, is_active, created_at")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    cycleRow
+      ? supabase
+          .from("rider_off_days")
+          .select("id, allocation_cycle_id, user_id, cart_id, reason, created_at")
+          .eq("allocation_cycle_id", cycleRow.id)
+      : Promise.resolve({ data: [], error: null }),
+    user.role !== "ADMIN"
+      ? supabase
+          .from("allocations")
+          .select("id, cart_id, allocation_type, status, created_at, allocation_cycles(allocation_date)")
+          .eq("user_id", user.id)
+          .in("status", ["ALLOCATED", "FINAL"])
+          .is("affected_at", null)
+          .order("created_at", { ascending: false })
+          .limit(7)
       : Promise.resolve({ data: [], error: null }),
   ]);
 
@@ -233,6 +264,30 @@ export default async function Home({
     };
   });
 
+  const activeAnnouncement = (activeAnnouncementData ?? null) as DepotAnnouncement | null;
+  const offDays = (offDaysData ?? []) as RiderOffDayRow[];
+
+  type RawMitraHistoryRow = {
+    id: string;
+    cart_id: string;
+    allocation_type: "REGULAR" | "DAILY" | "REPLACEMENT";
+    status: "ALLOCATED" | "FINAL";
+    created_at: string;
+    allocation_cycles: { allocation_date: string } | Array<{ allocation_date: string }> | null;
+  };
+
+  const mitraHistory: MitraHistoryItem[] = ((mitraHistoryData ?? []) as RawMitraHistoryRow[]).map((row) => {
+    const cycleInfo = Array.isArray(row.allocation_cycles) ? row.allocation_cycles[0] : row.allocation_cycles;
+    return {
+      id: row.id,
+      allocation_date: cycleInfo?.allocation_date ?? row.created_at.slice(0, 10),
+      cart_number: cartsById.get(row.cart_id)?.cart_number ?? "Cart",
+      allocation_type: row.allocation_type,
+      status: row.status,
+      created_at: row.created_at,
+    };
+  });
+
   const replacementSessions = (replacementSessionsData ?? []) as ReplacementSession[];
   const replacementSession =
     replacementSessions.find((session) => session.user_id === user.id && session.status === "OPEN") ?? null;
@@ -265,6 +320,8 @@ export default async function Home({
         allocations={allocations}
         users={users}
         replacementSessions={replacementSessions}
+        activeAnnouncement={activeAnnouncement}
+        offDays={offDays}
         queueError={replacementSessionsError?.message ?? null}
       />
     );
@@ -342,6 +399,8 @@ export default async function Home({
           </div>
         </section>
 
+        <DepotAnnouncementBanner announcement={activeAnnouncement} />
+
         <PushReminderBanner role={user.role} />
 
         <section className="summary-grid" aria-label="Ringkasan cart">
@@ -364,6 +423,7 @@ export default async function Home({
             carts={cartRows}
             allocations={allocations}
             swapRequests={swapRequests}
+            offDays={offDays}
             currentUserId={user.id}
             cycleId={cycleRow?.id ?? null}
             cycleStatus={cycleRow?.status ?? null}
@@ -376,6 +436,8 @@ export default async function Home({
             role={user.role}
           />
         </section>
+
+        <MitraHistoryCard items={mitraHistory} />
 
         <footer className="footer">
           Masuk sebagai <strong>{user.name}</strong> ({user.talenta_id ?? user.email ?? user.role})
