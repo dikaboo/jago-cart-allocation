@@ -6,6 +6,7 @@ import { AllocationBoard } from "@/app/components/allocation-board";
 import { BrandMark } from "@/app/components/brand-mark";
 import { DepotAnnouncementBanner } from "@/app/components/depot-announcement-banner";
 import { LogoutButton } from "@/app/components/logout-button";
+import { MitraAppShell } from "@/app/components/mitra-app-shell";
 import { MitraHistoryCard } from "@/app/components/mitra-history-card";
 import { ThemeToggle } from "@/app/components/theme-toggle";
 import { PushReminderBanner } from "@/app/components/push-reminder-banner";
@@ -339,110 +340,124 @@ export default async function Home({
       ? cycleRow?.daily_end
       : cycleRow?.regular_end;
 
+  const incomingSwapCount = swapRequests.filter(
+    (s) => s.status === "PENDING" && s.target_user_id === user.id,
+  ).length;
+
   return (
     <div>
       <RealtimeRefresh includeUsers={false} />
 
-      <header className="mitra-topbar-shell">
-        <div className="mitra-topbar-inner">
-          <div className="brand-lockup">
-            <BrandMark />
-            <div className="brand-lockup-text">
-              <b>Jago Cart</b>
-              <span className="brand-divider">/</span>
-              <span className="brand-depot">Depot Bekasi Selatan</span>
-            </div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span className={`role role-${user.role.toLowerCase()}`}>{user.role}</span>
-            <ThemeToggle darkBar />
-            <LogoutButton dark />
-          </div>
-        </div>
-      </header>
-
-      <main className="shell">
-        <section className="topbar">
-          <div>
-            <p className="eyebrow">ALOKASI UNTUK {allocationDateLabel.toUpperCase()}</p>
-            <h1>Halo, {user.name}</h1>
-            {cycleRow ? (
-              <p className="muted" style={{ margin: 0 }}>
-                Jadwal {user.role === "DAILY" ? "Daily" : "Regular"}:{" "}
-                <strong className="tabular">
-                  {formatJakartaTime(user.role === "DAILY" ? cycleRow.daily_start : cycleRow.regular_start)}–
-                  {formatJakartaTime(user.role === "DAILY" ? cycleRow.daily_end : cycleRow.regular_end)} WIB
-                </strong>
-              </p>
-            ) : null}
-          </div>
-
-          <div className="topbar-actions">
-            <div className={`phase phase-${phase.tone}`}>
-              <span className="dot" />
-              <div>
-                <strong>{phase.label}</strong>
-                <WindowTimestamp
-                  key={
-                    cycleRow
-                      ? `${cycleRow.id}-${cycleRow.status}-${cycleRow.regular_start}-${cycleRow.regular_end}-${cycleRow.daily_start}-${cycleRow.daily_end}`
-                      : "no-cycle"
-                  }
-                  cycle={cycleRow}
-                  role={user.role}
-                  fallback={phase.detail}
-                  replacementSession={replacementSession}
-                  replacementWindowActive={replacementWindowActive}
-                />
+      <MitraAppShell
+        userName={user.name}
+        userRole={user.role}
+        userIdentifier={user.talenta_id ?? user.email ?? user.role}
+        incomingSwapCount={incomingSwapCount}
+        hasAnnouncement={Boolean(activeAnnouncement)}
+        headerNode={
+          <header className="mitra-topbar-shell">
+            <div className="mitra-topbar-inner">
+              <div className="brand-lockup">
+                <BrandMark />
+                <div className="brand-lockup-text">
+                  <b>Jago Cart</b>
+                  <span className="brand-divider">/</span>
+                  <span className="brand-depot">Depot Bekasi Selatan</span>
+                </div>
+              </div>
+              <div className="mitra-topbar-controls" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span className={`role role-${user.role.toLowerCase()}`}>{user.role}</span>
+                <ThemeToggle darkBar />
+                <span className="mitra-desktop-only">
+                  <LogoutButton dark />
+                </span>
               </div>
             </div>
-          </div>
-        </section>
-
-        <DepotAnnouncementBanner announcement={activeAnnouncement} />
-
-        <PushReminderBanner role={user.role} />
-
-        <section className="summary-grid" aria-label="Ringkasan cart">
-          <SummaryCard label="Tersedia" value={available} tone="green" />
-          <SummaryCard label="Terisi" value={allocations.length} tone="blue" />
-          <SummaryCard label="Tidak tersedia" value={unavailable} tone="red" />
-          <SummaryCard label="Total unit" value={cartRows.length} />
-        </section>
-
-        <section className="panel">
-          <div className="panel-heading">
+          </header>
+        }
+        topbarNode={
+          <section className="topbar">
             <div>
-              <p className="eyebrow">PEMILIHAN UNIT</p>
-              <h2>Daftar Cart Depot</h2>
+              <p className="eyebrow">ALOKASI UNTUK {allocationDateLabel.toUpperCase()}</p>
+              <h1>Halo, {user.name}</h1>
+              {cycleRow ? (
+                <p className="muted" style={{ margin: 0 }}>
+                  Jadwal {user.role === "DAILY" ? "Daily" : "Regular"}:{" "}
+                  <strong className="tabular">
+                    {formatJakartaTime(user.role === "DAILY" ? cycleRow.daily_start : cycleRow.regular_start)}–
+                    {formatJakartaTime(user.role === "DAILY" ? cycleRow.daily_end : cycleRow.regular_end)} WIB
+                  </strong>
+                </p>
+              ) : null}
             </div>
-            <span className="badge badge-green">{available} tersedia</span>
-          </div>
 
-          <AllocationBoard
-            carts={cartRows}
-            allocations={allocations}
-            swapRequests={swapRequests}
-            offDays={offDays}
-            currentUserId={user.id}
-            cycleId={cycleRow?.id ?? null}
-            cycleStatus={cycleRow?.status ?? null}
-            replacementSession={replacementSession}
-            allocationPaused={replacementWindowActive && !replacementSession}
-            cycleLabel={phase.detail}
-            isWindowOpen={phase.isWindowOpen}
-            windowStart={windowStart}
-            windowEnd={windowEnd}
-            role={user.role}
-          />
-        </section>
+            <div className="topbar-actions">
+              <div className={`phase phase-${phase.tone}`}>
+                <span className="dot" />
+                <div>
+                  <strong>{phase.label}</strong>
+                  <WindowTimestamp
+                    key={
+                      cycleRow
+                        ? `${cycleRow.id}-${cycleRow.status}-${cycleRow.regular_start}-${cycleRow.regular_end}-${cycleRow.daily_start}-${cycleRow.daily_end}`
+                        : "no-cycle"
+                    }
+                    cycle={cycleRow}
+                    role={user.role}
+                    fallback={phase.detail}
+                    replacementSession={replacementSession}
+                    replacementWindowActive={replacementWindowActive}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+        announcementNode={<DepotAnnouncementBanner announcement={activeAnnouncement} />}
+        pushBannerNode={<PushReminderBanner role={user.role} />}
+        summaryNode={
+          <section className="summary-grid" aria-label="Ringkasan cart">
+            <SummaryCard label="Tersedia" value={available} tone="green" />
+            <SummaryCard label="Terisi" value={allocations.length} tone="blue" />
+            <SummaryCard label="Tidak tersedia" value={unavailable} tone="red" />
+            <SummaryCard label="Total unit" value={cartRows.length} />
+          </section>
+        }
+        boardNode={
+          <section className="panel">
+            <div className="panel-heading">
+              <div>
+                <p className="eyebrow">PEMILIHAN UNIT</p>
+                <h2>Daftar Cart Depot</h2>
+              </div>
+              <span className="badge badge-green">{available} tersedia</span>
+            </div>
 
-        <MitraHistoryCard items={mitraHistory} />
-
-        <footer className="footer">
-          Masuk sebagai <strong>{user.name}</strong> ({user.talenta_id ?? user.email ?? user.role})
-        </footer>
-      </main>
+            <AllocationBoard
+              carts={cartRows}
+              allocations={allocations}
+              swapRequests={swapRequests}
+              offDays={offDays}
+              currentUserId={user.id}
+              cycleId={cycleRow?.id ?? null}
+              cycleStatus={cycleRow?.status ?? null}
+              replacementSession={replacementSession}
+              allocationPaused={replacementWindowActive && !replacementSession}
+              cycleLabel={phase.detail}
+              isWindowOpen={phase.isWindowOpen}
+              windowStart={windowStart}
+              windowEnd={windowEnd}
+              role={user.role}
+            />
+          </section>
+        }
+        historyNode={<MitraHistoryCard items={mitraHistory} />}
+        footerNode={
+          <footer className="footer">
+            Masuk sebagai <strong>{user.name}</strong> ({user.talenta_id ?? user.email ?? user.role})
+          </footer>
+        }
+      />
     </div>
   );
 }
