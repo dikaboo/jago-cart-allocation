@@ -78,6 +78,13 @@ export async function POST(request: Request) {
     if (error?.code === "23505") {
       return NextResponse.json({ error: "Talenta ID atau email sudah terhubung ke akun lain. Hubungi Admin jika ini akun kamu." }, { status: 409 });
     }
+    console.error("[ONBOARDING_INSERT_ERROR]", {
+      code: error?.code ?? null,
+      message: error?.message ?? "No row returned",
+      details: error?.details ?? null,
+      hint: error?.hint ?? null,
+      hasServiceKey: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()),
+    });
     return NextResponse.json({ error: "Pendaftaran gagal disimpan. Coba lagi atau hubungi Admin." }, { status: 400 });
   }
 
