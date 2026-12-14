@@ -807,6 +807,74 @@ export function AdminPreview(props: Props) {
           </div>
         </main>
       </div>
+
+      {/* Native-Style Admin Mobile Bottom Navigation Bar */}
+      <nav className="mitra-bottom-nav admin-bottom-nav" aria-label="Navigasi cepat admin mobile">
+        <button
+          type="button"
+          className={`mitra-bottom-tab ${active === "beranda" ? "is-active" : ""}`}
+          aria-current={active === "beranda" ? "page" : undefined}
+          onClick={() => navigateTo("beranda")}
+        >
+          <span className="mitra-bottom-icon">
+            <NavIcon name="beranda" className={styles.navIcon} />
+          </span>
+          <span>Beranda</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mitra-bottom-tab ${active === "cart" ? "is-active" : ""}`}
+          aria-current={active === "cart" ? "page" : undefined}
+          onClick={() => navigateTo("cart")}
+        >
+          <span className="mitra-bottom-icon">
+            <NavIcon name="cart" className={styles.navIcon} />
+          </span>
+          <span>Cart</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mitra-bottom-tab ${active === "jadwal" ? "is-active" : ""}`}
+          aria-current={active === "jadwal" ? "page" : undefined}
+          onClick={() => navigateTo("jadwal")}
+        >
+          <span className="mitra-bottom-icon">
+            <NavIcon name="jadwal" className={styles.navIcon} />
+          </span>
+          <span>Jadwal</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mitra-bottom-tab ${active === "pengguna" ? "is-active" : ""}`}
+          aria-current={active === "pengguna" ? "page" : undefined}
+          onClick={() => navigateTo("pengguna")}
+        >
+          <span className="mitra-bottom-icon">
+            <NavIcon name="pengguna" className={styles.navIcon} />
+            {pendingUsers > 0 ? <i className="mitra-bottom-badge">{pendingUsers}</i> : null}
+          </span>
+          <span>Mitra</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mitra-bottom-tab ${active === "replacement" || active === "riwayat" || mobileMenuOpen ? "is-active" : ""}`}
+          onClick={() => setMobileMenuOpen(true)}
+        >
+          <span className="mitra-bottom-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="5" cy="12" r="1.6" fill="currentColor" />
+              <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+              <circle cx="19" cy="12" r="1.6" fill="currentColor" />
+            </svg>
+            {openSessions > 0 ? <i className="mitra-bottom-badge">{openSessions}</i> : null}
+          </span>
+          <span>Lainnya</span>
+        </button>
+      </nav>
     </div>
   );
 }

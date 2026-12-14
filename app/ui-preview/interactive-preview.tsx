@@ -330,7 +330,7 @@ export function InteractiveUiPreview() {
       <div
         style={{
           position: "fixed",
-          bottom: persona === "MITRA" ? 80 : 18,
+          bottom: 80,
           right: 14,
           zIndex: 120,
           display: "flex",

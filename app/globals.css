@@ -4208,6 +4208,16 @@ html[data-theme="dark"] .parking-dot-unavail {
     box-shadow: 0 -8px 24px rgba(20, 20, 22, 0.08);
   }
 
+  .admin-bottom-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  /* Ensure Admin mobile workspace clears the bottom nav bar cleanly */
+  main:has(+ .admin-bottom-nav),
+  div:has(> .admin-bottom-nav) main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
   html[data-theme="dark"] .mitra-bottom-nav {
     background: rgba(20, 20, 22, 0.92);
     border-top-color: rgba(255, 255, 255, 0.08);
