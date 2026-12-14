@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminPreview } from "@/app/components/admin-preview";
 import { AllocationBoard } from "@/app/components/allocation-board";
 import { BrandMark } from "@/app/components/brand-mark";
+import { DepotAnnouncementBanner } from "@/app/components/depot-announcement-banner";
+import { MitraAppShell } from "@/app/components/mitra-app-shell";
+import { MitraHistoryCard } from "@/app/components/mitra-history-card";
 import { PushReminderBanner } from "@/app/components/push-reminder-banner";
+import { ThemeToggle } from "@/app/components/theme-toggle";
 import { Toast } from "@/app/components/toast";
 import { WindowTimestamp } from "@/app/components/window-timestamp";
 import type { AllocationHistoryRow } from "@/app/components/admin-allocation-history";
@@ -326,8 +330,8 @@ export function InteractiveUiPreview() {
       <div
         style={{
           position: "fixed",
-          bottom: 18,
-          right: 18,
+          bottom: persona === "MITRA" ? 80 : 18,
+          right: 14,
           zIndex: 120,
           display: "flex",
           alignItems: "center",
@@ -392,24 +396,31 @@ export function InteractiveUiPreview() {
           onDemoUpdateCycle={handleDemoUpdateCycle}
         />
       ) : (
-        <div>
-          <header className="mitra-topbar-shell">
-            <div className="mitra-topbar-inner">
-              <div className="brand-lockup">
-                <BrandMark />
-                <div className="brand-lockup-text">
-                  <b>Jago Cart</b>
-                  <span className="brand-divider">/</span>
-                  <span className="brand-depot">Depot Bekasi Selatan</span>
+        <MitraAppShell
+          userName={demo.mitraUser.name}
+          userRole="REGULAR"
+          userIdentifier={demo.mitraUser.talenta_id ?? "TLN-DEMO"}
+          incomingSwapCount={demo.swapRequests.length}
+          hasAnnouncement
+          headerNode={
+            <header className="mitra-topbar-shell">
+              <div className="mitra-topbar-inner">
+                <div className="brand-lockup">
+                  <BrandMark />
+                  <div className="brand-lockup-text">
+                    <b>Jago Cart</b>
+                    <span className="brand-divider">/</span>
+                    <span className="brand-depot">Depot Bekasi Selatan</span>
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span className="role role-regular">REGULAR</span>
+                  <ThemeToggle darkBar />
                 </div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span className="role role-regular">REGULAR</span>
-              </div>
-            </div>
-          </header>
-
-          <main className="shell">
+            </header>
+          }
+          topbarNode={
             <section className="topbar">
               <div>
                 <p className="eyebrow">ALOKASI UNTUK {demo.dateLabel.toUpperCase()}</p>
@@ -436,9 +447,21 @@ export function InteractiveUiPreview() {
                 </div>
               </div>
             </section>
-
-            <PushReminderBanner role="REGULAR" demoMode />
-
+          }
+          announcementNode={
+            <DepotAnnouncementBanner
+              announcement={{
+                id: "demo-ann",
+                title: "Pengecekan Rem & Ban Pagi Besok",
+                message: "Harap hadir 10 menit lebih awal sebelum keluar depot untuk pengecekan cepat bersama tim teknisi.",
+                tone: "info",
+                is_active: true,
+                created_at: liveCycle.regular_start,
+              }}
+            />
+          }
+          pushBannerNode={<PushReminderBanner role="REGULAR" demoMode />}
+          summaryNode={
             <section className="summary-grid" aria-label="Ringkasan cart">
               <div className="summary-card green">
                 <span>Tersedia</span>
@@ -457,7 +480,8 @@ export function InteractiveUiPreview() {
                 <strong>140</strong>
               </div>
             </section>
-
+          }
+          boardNode={
             <section className="panel">
               <div className="panel-heading">
                 <div>
@@ -484,8 +508,23 @@ export function InteractiveUiPreview() {
                 demoMode
               />
             </section>
-          </main>
-        </div>
+          }
+          historyNode={
+            <MitraHistoryCard
+              items={[
+                {
+                  id: "demo-hist-1",
+                  allocation_date: liveCycle.allocation_date,
+                  cart_number: "BKS-072",
+                  allocation_type: "REGULAR",
+                  status: "FINAL",
+                  created_at: liveCycle.regular_start,
+                },
+              ]}
+            />
+          }
+          footerNode={null}
+        />
       )}
     </div>
   );
