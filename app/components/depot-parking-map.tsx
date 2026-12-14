@@ -33,8 +33,10 @@ type Props = {
   onSelectCart: (cart: ParkingMapCart) => void;
 };
 
-const BLOCK_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
-const SLOTS_PER_BLOCK = 20;
+const ZONE_SPLITS = [
+  { label: "ZONA 1", start: 0, end: 80 },
+  { label: "ZONA 2", start: 80, end: Number.POSITIVE_INFINITY },
+] as const;
 
 function shortCartCode(cartNumber: string) {
   const match = cartNumber.match(/(\d+)$/);
@@ -44,22 +46,22 @@ function shortCartCode(cartNumber: string) {
 export function DepotParkingMap({ slots, onSelectCart }: Props) {
   const blocks = useMemo(() => {
     const result: Array<{
-      letter: string;
+      label: string;
       rangeLabel: string;
       availableCount: number;
       totalCount: number;
       rows: Array<{ left: ParkingMapSlotState[]; right: ParkingMapSlotState[] }>;
     }> = [];
 
-    for (let i = 0; i < slots.length; i += SLOTS_PER_BLOCK) {
-      const chunk = slots.slice(i, i + SLOTS_PER_BLOCK);
-      const blockIdx = Math.floor(i / SLOTS_PER_BLOCK);
-      const letter = BLOCK_LETTERS[blockIdx] ?? String(blockIdx + 1);
+    for (const zone of ZONE_SPLITS) {
+      const chunk = slots.slice(zone.start, zone.end);
+      if (chunk.length === 0) continue;
+
       const firstCode = shortCartCode(chunk[0]?.cart.cart_number ?? "");
       const lastCode = shortCartCode(chunk[chunk.length - 1]?.cart.cart_number ?? "");
       const availableCount = chunk.filter((s) => !s.unavailable && !s.allocated).length;
 
-      // Split each 20-cart block into 2 rows of (5 left + center aisle + 5 right)
+      // Split each zone into rows of (5 left + center aisle + 5 right)
       const rows: Array<{ left: ParkingMapSlotState[]; right: ParkingMapSlotState[] }> = [];
       for (let r = 0; r < chunk.length; r += 10) {
         const rowChunk = chunk.slice(r, r + 10);
@@ -70,7 +72,7 @@ export function DepotParkingMap({ slots, onSelectCart }: Props) {
       }
 
       result.push({
-        letter,
+        label: zone.label,
         rangeLabel: `${firstCode}–${lastCode}`,
         availableCount,
         totalCount: chunk.length,
@@ -110,13 +112,13 @@ export function DepotParkingMap({ slots, onSelectCart }: Props) {
         </span>
       </div>
 
-      {/* Parking Bay Blocks (Blok A – G) */}
+      {/* Parking Bay Zones (Zona 1: 1–80, Zona 2: 81–140) */}
       <div className="parking-blocks">
         {blocks.map((block) => (
-          <section key={block.letter} className="parking-block" aria-label={`Blok Parkir ${block.letter}`}>
+          <section key={block.label} className="parking-block" aria-label={`Area Parkir ${block.label}`}>
             <header className="parking-block-head">
               <div className="parking-block-title">
-                <span className="parking-block-badge">BLOK {block.letter}</span>
+                <span className="parking-block-badge">{block.label}</span>
                 <span className="parking-block-range tabular">Unit #{block.rangeLabel}</span>
               </div>
               <span className="parking-block-count tabular">
@@ -134,7 +136,7 @@ export function DepotParkingMap({ slots, onSelectCart }: Props) {
                   </div>
 
                   <div className="parking-aisle" aria-hidden="true">
-                    <span>{rowIdx === 0 ? "LORONG" : "⚡"}</span>
+                    <span>{rowIdx === 0 ? "LORONG" : `B${rowIdx + 1}`}</span>
                   </div>
 
                   <div className="parking-wing">
