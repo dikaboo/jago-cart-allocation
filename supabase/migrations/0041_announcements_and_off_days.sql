@@ -464,3 +464,12 @@ $$;
 
 revoke all on function public.allocate_cart(uuid, uuid) from public;
 grant execute on function public.allocate_cart(uuid, uuid) to authenticated;
+
+-- ─── 6. Ensure service_role has explicit privileges across all public objects ─
+grant usage on schema public to service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+
