@@ -295,6 +295,10 @@ export default function LoginPage() {
               <img
                 src="/jago-coffee-banner.jpg"
                 alt="Jago Coffee — Kopi untuk Dibawa Pergi"
+                width={1024}
+                height={256}
+                loading="eager"
+                decoding="sync"
                 className="jago-coffee-photo-img"
               />
             </div>

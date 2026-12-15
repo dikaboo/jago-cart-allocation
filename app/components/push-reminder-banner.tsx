@@ -385,9 +385,11 @@ export function PushReminderBanner({ role, demoMode = false, compact = false }: 
         <div className="push-banner-actions">
           {subscribed ? (
             <>
-              <button type="button" className="btn-secondary" disabled={busy} onClick={() => void sendTestNotification()}>
-                {busy ? "Mengirim..." : "Tes notif"}
-              </button>
+              {role === "ADMIN" || demoMode ? (
+                <button type="button" className="btn-secondary" disabled={busy} onClick={() => void sendTestNotification()}>
+                  {busy ? "Mengirim..." : "Tes notif"}
+                </button>
+              ) : null}
               <button type="button" className="btn-secondary" disabled={busy} onClick={() => void disableNotifications()}>
                 Matikan
               </button>
