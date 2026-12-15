@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
   formatJakartaTime,
@@ -810,6 +810,25 @@ export function AdminPreview(props: Props) {
 
       {/* Native-Style Admin Mobile Bottom Navigation Bar */}
       <nav className="mitra-bottom-nav admin-bottom-nav" aria-label="Navigasi cepat admin mobile">
+        <span
+          className="mitra-bottom-indicator"
+          aria-hidden="true"
+          style={
+            {
+              "--tab-index":
+                active === "beranda"
+                  ? 0
+                  : active === "cart"
+                    ? 1
+                    : active === "jadwal"
+                      ? 2
+                      : active === "pengguna"
+                        ? 3
+                        : 4,
+              "--tab-count": 5,
+            } as CSSProperties
+          }
+        />
         <button
           type="button"
           className={`mitra-bottom-tab ${active === "beranda" ? "is-active" : ""}`}

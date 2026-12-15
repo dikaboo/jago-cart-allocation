@@ -4176,21 +4176,25 @@ html[data-theme="dark"] .parking-dot-unavail {
   .mitra-app-root[data-mobile-tab="riwayat"] .mitra-pane-riwayat,
   .mitra-app-root[data-mobile-tab="akun"] .mitra-pane-akun {
     display: block;
-    animation: mitra-pane-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: mitra-pane-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   @keyframes mitra-pane-in {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translate3d(0, 8px, 0);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: translate3d(0, 0, 0);
     }
   }
 
   /* Clean Solid Bottom Navigation Bar (Default / Android — ultra-lightweight) */
+  .mitra-bottom-indicator {
+    display: none;
+  }
+
   .mitra-bottom-nav {
     position: fixed;
     left: 0;
@@ -4222,7 +4226,7 @@ html[data-theme="dark"] .parking-dot-unavail {
     box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.45);
   }
 
-  /* iOS 26 Liquid Glass Floating Pill Bottom Nav — iPhone / iOS ONLY (Mitra & Admin) */
+  /* iOS 26 Liquid Glass Floating Pill + 120Hz Sliding Capsule — iPhone / iOS ONLY (Mitra & Admin) */
   html[data-platform="ios"] .mitra-shell-main,
   html[data-platform="ios"] main:has(+ .admin-bottom-nav),
   html[data-platform="ios"] div:has(> .admin-bottom-nav) main {
@@ -4233,6 +4237,7 @@ html[data-theme="dark"] .parking-dot-unavail {
     left: 14px;
     right: 14px;
     bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    gap: 0;
     padding: 6px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.78);
@@ -4261,6 +4266,33 @@ html[data-theme="dark"] .parking-dot-unavail {
     border-radius: 999px;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0) 100%);
     pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Gliding Liquid Glass Active Pill (GPU-composited translate3d spring) */
+  html[data-platform="ios"] .mitra-bottom-indicator {
+    display: block;
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 6px;
+    width: calc((100% - 12px) / var(--tab-count, 4));
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(254, 242, 242, 0.84) 100%
+    );
+    border: 1px solid rgba(229, 35, 51, 0.18);
+    box-shadow:
+      0 6px 16px -4px rgba(229, 35, 51, 0.2),
+      0 2px 6px rgba(20, 20, 22, 0.08),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
+    transform: translate3d(calc(var(--tab-index, 0) * 100%), 0, 0);
+    transition: transform 380ms cubic-bezier(0.28, 1.18, 0.42, 1);
+    will-change: transform;
   }
 
   html[data-platform="ios"][data-theme="dark"] .mitra-bottom-nav {
@@ -4283,34 +4315,41 @@ html[data-theme="dark"] .parking-dot-unavail {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 100%);
   }
 
+  html[data-platform="ios"][data-theme="dark"] .mitra-bottom-indicator {
+    background: linear-gradient(
+      180deg,
+      rgba(238, 43, 59, 0.34) 0%,
+      rgba(229, 35, 51, 0.22) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+      0 6px 18px -4px rgba(238, 43, 59, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+
   html[data-platform="ios"] .mitra-bottom-tab {
     position: relative;
     z-index: 1;
     border-radius: 999px;
     padding: 7px 4px;
+    background: transparent !important;
+    box-shadow: none !important;
     transition:
-      color 160ms ease,
-      background-color 180ms ease,
-      box-shadow 180ms ease,
-      transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 240ms cubic-bezier(0.28, 1.25, 0.42, 1);
   }
 
   html[data-platform="ios"] .mitra-bottom-tab:active {
-    transform: scale(0.92);
+    transform: scale(0.9);
   }
 
-  html[data-platform="ios"] .mitra-bottom-tab.is-active {
-    background: rgba(229, 35, 51, 0.13);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.78),
-      0 2px 10px rgba(229, 35, 51, 0.12);
+  html[data-platform="ios"] .mitra-bottom-tab .mitra-bottom-icon {
+    transition: transform 320ms cubic-bezier(0.28, 1.28, 0.42, 1);
+    will-change: transform;
   }
 
-  html[data-platform="ios"][data-theme="dark"] .mitra-bottom-tab.is-active {
-    background: rgba(238, 43, 59, 0.24);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.2),
-      0 2px 12px rgba(238, 43, 59, 0.24);
+  html[data-platform="ios"] .mitra-bottom-tab.is-active .mitra-bottom-icon {
+    transform: translate3d(0, -1px, 0) scale(1.08);
   }
 
   .mitra-bottom-tab {

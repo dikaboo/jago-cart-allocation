@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { LogoutButton } from "@/app/components/logout-button";
 import { ThemeToggle } from "@/app/components/theme-toggle";
 
 type MobileTab = "denah" | "info" | "riwayat" | "akun";
+const TAB_ORDER: MobileTab[] = ["denah", "info", "riwayat", "akun"];
 
 type Props = {
   userName: string;
@@ -38,10 +39,11 @@ export function MitraAppShell({
   footerNode,
 }: Props) {
   const [tab, setTab] = useState<MobileTab>("denah");
+  const activeTabIndex = Math.max(0, TAB_ORDER.indexOf(tab));
 
   const handleTabChange = (next: MobileTab) => {
     setTab(next);
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && window.scrollY > 24) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
@@ -108,6 +110,16 @@ export function MitraAppShell({
 
       {/* Native-Style Mobile Bottom Navigation Bar */}
       <nav className="mitra-bottom-nav" aria-label="Navigasi utama mobile">
+        <span
+          className="mitra-bottom-indicator"
+          aria-hidden="true"
+          style={
+            {
+              "--tab-index": activeTabIndex,
+              "--tab-count": 4,
+            } as CSSProperties
+          }
+        />
         <button
           type="button"
           className={`mitra-bottom-tab ${tab === "denah" ? "is-active" : ""}`}
