@@ -466,6 +466,7 @@ revoke all on function public.allocate_cart(uuid, uuid) from public;
 grant execute on function public.allocate_cart(uuid, uuid) to authenticated;
 
 -- ─── 6. Ensure explicit privileges for authenticated & service_role ──────────
+grant select on public.cart_swap_requests to authenticated;
 grant select on public.depot_announcements to authenticated;
 grant select on public.rider_off_days to authenticated;
 grant usage on schema public to service_role;

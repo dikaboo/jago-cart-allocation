@@ -823,5 +823,6 @@ $$;
 
 revoke all on function public.respond_cart_swap_request(uuid, text) from public;
 grant execute on function public.respond_cart_swap_request(uuid, text) to authenticated;
+grant select on public.cart_swap_requests to authenticated;
 
 notify pgrst, 'reload schema';

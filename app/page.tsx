@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -302,9 +303,24 @@ export default async function Home({
 
   if (user.role === "ADMIN") {
     const { bagian, filter } = await searchParams;
+    const reqHeaders = await headers();
+    const host = (reqHeaders.get("x-forwarded-host") || reqHeaders.get("host") || "").toLowerCase();
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "").toLowerCase();
     const vercelEnv = process.env.VERCEL_ENV;
-    const envLabel =
-      vercelEnv === "production" ? "Produksi" : vercelEnv === "preview" ? "Preview" : "Testing";
+    const appEnv = (process.env.APP_ENV || "").toLowerCase();
+
+    const isStagingHost = host.startsWith("staging.") || host.includes("sslip.io") || siteUrl.includes("staging.");
+    const isProdHost =
+      host === "www.jagocart.site" ||
+      host === "jagocart.site" ||
+      (!isStagingHost && (vercelEnv === "production" || appEnv === "production"));
+    const envLabel = isStagingHost
+      ? "Staging"
+      : isProdHost
+        ? "Produksi"
+        : vercelEnv === "preview"
+          ? "Preview"
+          : "Testing";
 
     return (
       <AdminPreview

@@ -129,7 +129,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: "Website sedang maintenance." }, { status: 503 });
   }
 
-  return NextResponse.redirect(new URL("/maintenance", request.url));
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",", 1)[0]?.trim();
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",", 1)[0]?.trim();
+  const publicOrigin = forwardedHost
+    ? `${forwardedProto || "https"}://${forwardedHost}`
+    : request.nextUrl.origin;
+
+  return NextResponse.redirect(new URL("/maintenance", publicOrigin));
 }
 
 export const config = {
