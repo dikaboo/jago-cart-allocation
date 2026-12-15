@@ -54,6 +54,11 @@ try {
   if (saved === 'dark' || saved === 'light') {
     document.documentElement.dataset.theme = saved;
   }
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPhone|iPod|iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) {
+    document.documentElement.dataset.platform = 'ios';
+  }
 } catch (e) {}
 `;
 
