@@ -11,7 +11,9 @@ export default function ResetPasswordPage() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [ready, setReady] = useState(false);
+  const [tokenHash, setTokenHash] = useState<string | null>(null);
+  const [hasSession, setHasSession] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -19,18 +21,40 @@ export default function ResetPasswordPage() {
     const supabase = createClient();
     let cancelled = false;
 
+    const params = new URLSearchParams(window.location.search);
+    const urlTokenHash = params.get("token_hash")?.trim() || null;
+    const urlType = params.get("type")?.trim() || null;
+    const reason = params.get("reason")?.trim() || null;
+
     void supabase.auth.getSession().then(({ data }) => {
-      if (!cancelled) {
-        setReady(Boolean(data.session));
-        if (!data.session) setError("Link reset tidak valid atau sudah kedaluwarsa.");
+      if (cancelled) return;
+      const active = Boolean(data.session);
+      setHasSession(active);
+
+      // Keep recovery token_hash unconsumed until the user submits the form
+      // (immune to email link scanners and Gmail in-app browser PKCE loss).
+      if (urlTokenHash && (!urlType || urlType === "recovery")) {
+        setTokenHash(urlTokenHash);
+        setChecking(false);
+        return;
+      }
+
+      setChecking(false);
+      if (!active) {
+        setError(
+          reason === "browser_mismatch"
+            ? "Link reset dibuka di browser berbeda atau sudah dipakai/kedaluwarsa. Minta link baru lalu buka di browser yang sama."
+            : "Link reset tidak valid atau sudah kedaluwarsa. Silakan minta link reset baru.",
+        );
       }
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!cancelled) {
-        setReady(Boolean(session));
-        if (session) setError("");
-      }
+      if (cancelled) return;
+      const active = Boolean(session);
+      setHasSession(active);
+      setChecking(false);
+      if (active) setError("");
     });
 
     return () => {
@@ -38,6 +62,8 @@ export default function ResetPasswordPage() {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  const ready = Boolean(tokenHash || hasSession);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,6 +82,22 @@ export default function ResetPasswordPage() {
     }
 
     const supabase = createClient();
+
+    // Exchange recovery token_hash only on real human form submission
+    if (tokenHash && !hasSession) {
+      const { error: otpError } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: "recovery",
+      });
+      if (otpError) {
+        setError("Link reset sudah kedaluwarsa atau pernah digunakan. Minta link reset baru lalu coba lagi.");
+        setTokenHash(null);
+        setLoading(false);
+        return;
+      }
+      setHasSession(true);
+    }
+
     const { error: updateError } = await supabase.auth.updateUser({ password });
     if (updateError) {
       setError("Password gagal diubah. Minta link reset baru lalu coba lagi.");
@@ -79,20 +121,42 @@ export default function ResetPasswordPage() {
           </div>
         </div>
         <h1>Buat password baru</h1>
-        <p className="muted">Gunakan minimal 8 karakter.</p>
+        <p className="muted">Gunakan minimal 8 karakter yang mudah kamu ingat.</p>
         <form onSubmit={handleSubmit} className="auth-form">
           <label>
             Password baru
-            <PasswordInput value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} autoComplete="new-password" required disabled={!ready || loading} />
+            <PasswordInput
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              minLength={8}
+              autoComplete="new-password"
+              required
+              disabled={!ready || loading}
+            />
           </label>
           <label>
             Konfirmasi password
-            <PasswordInput value={confirmation} onChange={(event) => setConfirmation(event.target.value)} minLength={8} autoComplete="new-password" required disabled={!ready || loading} />
+            <PasswordInput
+              value={confirmation}
+              onChange={(event) => setConfirmation(event.target.value)}
+              minLength={8}
+              autoComplete="new-password"
+              required
+              disabled={!ready || loading}
+            />
           </label>
           {error ? <p className="form-error">{error}</p> : null}
-          <button type="submit" disabled={!ready || loading}>{loading ? "Menyimpan..." : "Simpan password baru"}</button>
+          <button type="submit" disabled={checking || !ready || loading}>
+            {checking ? "Memeriksa link..." : loading ? "Menyimpan..." : "Simpan password baru"}
+          </button>
         </form>
-        <p className="auth-switch"><Link href="/login">Kembali ke login</Link></p>
+        <p className="auth-switch">
+          {!ready && !checking ? (
+            <Link href="/forgot-password">Minta link reset baru</Link>
+          ) : (
+            <Link href="/login">Kembali ke login</Link>
+          )}
+        </p>
       </section>
     </main>
   );
