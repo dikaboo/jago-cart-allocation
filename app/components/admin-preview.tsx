@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
   formatJakartaTime,
@@ -24,6 +24,12 @@ import { ThemeToggle } from "./theme-toggle";
 import { PushReminderBanner } from "./push-reminder-banner";
 import { RealtimeRefresh } from "./realtime-refresh";
 import styles from "./admin-preview.module.css";
+
+const MemoAdminCartWorkspace = memo(AdminCartWorkspace);
+const MemoAdminUsersWorkspace = memo(AdminUsersWorkspace);
+const MemoAdminCycleControls = memo(AdminCycleControls);
+const MemoAdminReplacementControls = memo(AdminReplacementControls);
+const MemoAdminAllocationHistory = memo(AdminAllocationHistory);
 
 const sections = {
   beranda: "Beranda",
@@ -141,10 +147,22 @@ export function AdminPreview(props: Props) {
   const [userTab, setUserTab] = useState<UserTabKey | undefined>(undefined);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const navFrameRef = useRef<number | null>(null);
 
+  // Only tick the 1-second live countdown when Beranda is visible so heavy tabs
+  // (140 carts / 140+ users) never get re-rendered every second on mobile.
   useEffect(() => {
+    if (active !== "beranda") return;
     const id = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(id);
+  }, [active]);
+
+  useEffect(() => {
+    return () => {
+      if (navFrameRef.current !== null) {
+        window.cancelAnimationFrame(navFrameRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -163,16 +181,26 @@ export function AdminPreview(props: Props) {
 
   const navigateTo = useCallback(
     (nextSection: Section, opts?: { cartFilter?: CartFilterKey; userTab?: UserTabKey }) => {
-      // Update bottom-nav Liquid Glass pill immediately (0ms latency) while heavy
-      // 140-cart / 140-user workspace mounts non-blockingly in a React transition.
+      // 1. Immediately slide the bottom-nav Liquid Glass pill & close drawer (frame 0)
       setVisualTab(nextSection);
       setMobileMenuOpen(false);
 
-      startTransition(() => {
-        setActive(nextSection);
-        if (opts?.cartFilter) setCartFilter(opts.cartFilter);
-        else if (nextSection === "cart" && active !== "cart") setCartFilter("all");
-        if (opts?.userTab) setUserTab(opts.userTab);
+      // 2. Yield 1 animation frame so Safari iOS paints & launches the 120Hz pill glide
+      //    BEFORE React mounts heavy 140-cart / 140-user DOM subtrees.
+      if (navFrameRef.current !== null) {
+        window.cancelAnimationFrame(navFrameRef.current);
+      }
+      navFrameRef.current = window.requestAnimationFrame(() => {
+        navFrameRef.current = null;
+        startTransition(() => {
+          setActive(nextSection);
+          if (opts?.cartFilter) setCartFilter(opts.cartFilter);
+          else if (nextSection === "cart" && active !== "cart") setCartFilter("all");
+          if (opts?.userTab) setUserTab(opts.userTab);
+        });
+        if (window.scrollY > 0) {
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }
       });
 
       const params = new URLSearchParams(window.location.search);
@@ -190,9 +218,6 @@ export function AdminPreview(props: Props) {
       const basePath = window.location.pathname || "/";
       const qs = params.toString();
       window.history.pushState(null, "", qs ? `${basePath}?${qs}` : basePath);
-      if (window.scrollY > 0) {
-        window.scrollTo({ top: 0, behavior: "instant" });
-      }
     },
     [active],
   );
@@ -761,7 +786,7 @@ export function AdminPreview(props: Props) {
             ) : null}
 
             {active === "jadwal" ? (
-              <AdminCycleControls
+              <MemoAdminCycleControls
                 key={
                   cycle
                     ? [cycle.id, cycle.regular_start, cycle.regular_end, cycle.daily_start, cycle.daily_end].join("/")
@@ -777,7 +802,7 @@ export function AdminPreview(props: Props) {
             ) : null}
 
             {active === "cart" ? (
-              <AdminCartWorkspace
+              <MemoAdminCartWorkspace
                 cycleId={cycle?.id ?? null}
                 carts={props.carts}
                 allocations={props.allocations}
@@ -790,7 +815,7 @@ export function AdminPreview(props: Props) {
 
             {active === "replacement" ? (
               cycle ? (
-                <AdminReplacementControls
+                <MemoAdminReplacementControls
                   cycleId={cycle.id}
                   users={props.users}
                   carts={props.carts}
@@ -807,7 +832,7 @@ export function AdminPreview(props: Props) {
             ) : null}
 
             {active === "pengguna" ? (
-              <AdminUsersWorkspace
+              <MemoAdminUsersWorkspace
                 key={userTab ?? "default"}
                 users={props.users}
                 currentUserId={props.currentUserId}
@@ -816,7 +841,7 @@ export function AdminPreview(props: Props) {
               />
             ) : null}
 
-            {active === "riwayat" ? <AdminAllocationHistory rows={props.historyRows ?? []} /> : null}
+            {active === "riwayat" ? <MemoAdminAllocationHistory rows={props.historyRows ?? []} /> : null}
           </div>
         </main>
       </div>

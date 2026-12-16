@@ -4475,3 +4475,9 @@ html[data-theme="dark"] .parking-dot-unavail {
     }
   }
 }
+
+/* Skip off-screen layout/paint for long 140-row Admin tables & user lists on mobile */
+.user-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
