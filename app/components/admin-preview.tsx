@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
   formatJakartaTime,
@@ -136,6 +136,7 @@ function formatRemaining(ms: number) {
 export function AdminPreview(props: Props) {
   const router = useRouter();
   const [active, setActive] = useState<Section>(() => parseSection(props.section));
+  const [visualTab, setVisualTab] = useState<Section>(() => parseSection(props.section));
   const [cartFilter, setCartFilter] = useState<CartFilterKey>(() => parseCartFilter(props.initialCartFilter));
   const [userTab, setUserTab] = useState<UserTabKey | undefined>(undefined);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -149,8 +150,12 @@ export function AdminPreview(props: Props) {
   useEffect(() => {
     function onPopState() {
       const params = new URLSearchParams(window.location.search);
-      setActive(parseSection(params.get("bagian")));
-      setCartFilter(parseCartFilter(params.get("filter")));
+      const next = parseSection(params.get("bagian"));
+      setVisualTab(next);
+      startTransition(() => {
+        setActive(next);
+        setCartFilter(parseCartFilter(params.get("filter")));
+      });
     }
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -158,11 +163,17 @@ export function AdminPreview(props: Props) {
 
   const navigateTo = useCallback(
     (nextSection: Section, opts?: { cartFilter?: CartFilterKey; userTab?: UserTabKey }) => {
-      setActive(nextSection);
-      if (opts?.cartFilter) setCartFilter(opts.cartFilter);
-      else if (nextSection === "cart" && active !== "cart") setCartFilter("all");
-      if (opts?.userTab) setUserTab(opts.userTab);
+      // Update bottom-nav Liquid Glass pill immediately (0ms latency) while heavy
+      // 140-cart / 140-user workspace mounts non-blockingly in a React transition.
+      setVisualTab(nextSection);
       setMobileMenuOpen(false);
+
+      startTransition(() => {
+        setActive(nextSection);
+        if (opts?.cartFilter) setCartFilter(opts.cartFilter);
+        else if (nextSection === "cart" && active !== "cart") setCartFilter("all");
+        if (opts?.userTab) setUserTab(opts.userTab);
+      });
 
       const params = new URLSearchParams(window.location.search);
       if (nextSection === "beranda") {
@@ -179,7 +190,9 @@ export function AdminPreview(props: Props) {
       const basePath = window.location.pathname || "/";
       const qs = params.toString();
       window.history.pushState(null, "", qs ? `${basePath}?${qs}` : basePath);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (window.scrollY > 0) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
     },
     [active],
   );
@@ -816,13 +829,13 @@ export function AdminPreview(props: Props) {
           style={
             {
               "--tab-index":
-                active === "beranda"
+                visualTab === "beranda"
                   ? 0
-                  : active === "cart"
+                  : visualTab === "cart"
                     ? 1
-                    : active === "jadwal"
+                    : visualTab === "jadwal"
                       ? 2
-                      : active === "pengguna"
+                      : visualTab === "pengguna"
                         ? 3
                         : 4,
               "--tab-count": 5,
@@ -831,8 +844,8 @@ export function AdminPreview(props: Props) {
         />
         <button
           type="button"
-          className={`mitra-bottom-tab ${active === "beranda" ? "is-active" : ""}`}
-          aria-current={active === "beranda" ? "page" : undefined}
+          className={`mitra-bottom-tab ${visualTab === "beranda" ? "is-active" : ""}`}
+          aria-current={visualTab === "beranda" ? "page" : undefined}
           onClick={() => navigateTo("beranda")}
         >
           <span className="mitra-bottom-icon">
@@ -843,8 +856,8 @@ export function AdminPreview(props: Props) {
 
         <button
           type="button"
-          className={`mitra-bottom-tab ${active === "cart" ? "is-active" : ""}`}
-          aria-current={active === "cart" ? "page" : undefined}
+          className={`mitra-bottom-tab ${visualTab === "cart" ? "is-active" : ""}`}
+          aria-current={visualTab === "cart" ? "page" : undefined}
           onClick={() => navigateTo("cart")}
         >
           <span className="mitra-bottom-icon">
@@ -855,8 +868,8 @@ export function AdminPreview(props: Props) {
 
         <button
           type="button"
-          className={`mitra-bottom-tab ${active === "jadwal" ? "is-active" : ""}`}
-          aria-current={active === "jadwal" ? "page" : undefined}
+          className={`mitra-bottom-tab ${visualTab === "jadwal" ? "is-active" : ""}`}
+          aria-current={visualTab === "jadwal" ? "page" : undefined}
           onClick={() => navigateTo("jadwal")}
         >
           <span className="mitra-bottom-icon">
@@ -867,8 +880,8 @@ export function AdminPreview(props: Props) {
 
         <button
           type="button"
-          className={`mitra-bottom-tab ${active === "pengguna" ? "is-active" : ""}`}
-          aria-current={active === "pengguna" ? "page" : undefined}
+          className={`mitra-bottom-tab ${visualTab === "pengguna" ? "is-active" : ""}`}
+          aria-current={visualTab === "pengguna" ? "page" : undefined}
           onClick={() => navigateTo("pengguna")}
         >
           <span className="mitra-bottom-icon">
@@ -880,7 +893,7 @@ export function AdminPreview(props: Props) {
 
         <button
           type="button"
-          className={`mitra-bottom-tab ${active === "replacement" || active === "riwayat" || mobileMenuOpen ? "is-active" : ""}`}
+          className={`mitra-bottom-tab ${visualTab === "replacement" || visualTab === "riwayat" || mobileMenuOpen ? "is-active" : ""}`}
           onClick={() => setMobileMenuOpen(true)}
         >
           <span className="mitra-bottom-icon">
