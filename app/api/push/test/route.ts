@@ -29,12 +29,12 @@ export async function POST(request: Request) {
 
   const { data: profile } = await supabase
     .from("users")
-    .select("id, name, status")
+    .select("id, name, role, status")
     .eq("auth_user_id", authData.user.id)
     .maybeSingle();
 
-  if (!profile || profile.status !== "ACTIVE") {
-    return NextResponse.json({ error: "Akun belum aktif." }, { status: 403 });
+  if (!profile || profile.status !== "ACTIVE" || profile.role !== "ADMIN") {
+    return NextResponse.json({ error: "Tes notifikasi hanya tersedia untuk Admin aktif." }, { status: 403 });
   }
 
   const { data: subs, error } = await supabase

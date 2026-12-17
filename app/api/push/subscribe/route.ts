@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { optionalTrimmedString, readJsonBody, sameOriginError } from "@/lib/http";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
-import { getVapidConfig } from "@/lib/web-push";
+import { getVapidConfig, isAllowedPushEndpoint } from "@/lib/web-push";
 
 type SubscribeBody = {
   endpoint?: string;
@@ -111,13 +111,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Data langganan notifikasi tidak lengkap." }, { status: 400 });
   }
 
-  try {
-    const url = new URL(endpoint);
-    if (url.protocol !== "https:") {
-      return NextResponse.json({ error: "Endpoint push wajib menggunakan HTTPS." }, { status: 400 });
-    }
-  } catch {
-    return NextResponse.json({ error: "Endpoint push tidak valid." }, { status: 400 });
+  if (!isAllowedPushEndpoint(endpoint)) {
+    return NextResponse.json(
+      { error: "Endpoint push harus berasal dari layanan notifikasi browser resmi (HTTPS)." },
+      { status: 400 },
+    );
   }
 
   const userAgent = request.headers.get("user-agent")?.slice(0, 300) ?? null;

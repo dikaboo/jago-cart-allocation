@@ -70,6 +70,7 @@ async function handleDispatch(request: Request) {
     { data: replData, error: replErr },
     { data: subsData, error: subsErr },
     { data: logsData, error: logsErr },
+    { data: offDaysData },
   ] = await Promise.all([
     supabase.from("users").select("id, name, role, status").eq("status", "ACTIVE"),
     supabase.from("carts").select("id, status"),
@@ -87,6 +88,10 @@ async function handleDispatch(request: Request) {
     supabase
       .from("push_notification_logs")
       .select("user_id, reminder_kind, target_timestamp")
+      .eq("allocation_cycle_id", cycle.id),
+    supabase
+      .from("rider_off_days")
+      .select("user_id")
       .eq("allocation_cycle_id", cycle.id),
   ]);
 
@@ -111,10 +116,13 @@ async function handleDispatch(request: Request) {
     (c) => c.status === "ACTIVE" && !activeAllocatedCartIds.has(c.id),
   ).length;
 
+  const offDayUserIds = new Set(((offDaysData ?? []) as Array<{ user_id: string }>).map((row) => row.user_id));
+  const eligibleUsers = ((usersData ?? []) as ReminderUserInput[]).filter((u) => !offDayUserIds.has(u.id));
+
   const due = planDueReminders({
     nowMs,
     cycle,
-    users: (usersData ?? []) as ReminderUserInput[],
+    users: eligibleUsers,
     allocations,
     replacementSessions: (replData ?? []) as ReminderReplacementInput[],
     availableCartCount,

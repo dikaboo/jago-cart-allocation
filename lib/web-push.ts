@@ -19,6 +19,39 @@ export type VapidConfig = {
   subject: string;
 };
 
+const EXACT_PUSH_HOSTS = new Set([
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "push.services.mozilla.com",
+]);
+
+const SUFFIX_PUSH_HOSTS = [
+  ".push.apple.com",
+  ".notify.windows.com",
+  ".push.samsungosp.com",
+  ".push.services.mozilla.com",
+];
+
+/**
+ * Validates that a Web Push subscription endpoint belongs to a known official
+ * browser push service over HTTPS on the default port (prevents Blind SSRF).
+ */
+export function isAllowedPushEndpoint(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.username || parsed.password) return false;
+    if (parsed.port && parsed.port !== "443") return false;
+
+    const host = parsed.hostname.toLowerCase();
+    if (EXACT_PUSH_HOSTS.has(host)) return true;
+    return SUFFIX_PUSH_HOSTS.some((suffix) => host.endsWith(suffix) && host.length > suffix.length);
+  } catch {
+    return false;
+  }
+}
+
 export function getVapidConfig(): VapidConfig | null {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
   const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
@@ -136,6 +169,15 @@ export async function sendWebPushNotification(
   message: PushMessagePayload,
   vapid: VapidConfig,
 ): Promise<SendPushResult> {
+  if (!isAllowedPushEndpoint(target.endpoint)) {
+    return {
+      ok: false,
+      status: 0,
+      expired: true,
+      error: "Disallowed push endpoint host",
+    };
+  }
+
   try {
     const bodyBytes = encryptWebPushPayload(
       Buffer.from(JSON.stringify(message), "utf8"),
