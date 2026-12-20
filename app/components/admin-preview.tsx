@@ -23,6 +23,7 @@ import { LogoutButton } from "./logout-button";
 import { ThemeToggle } from "./theme-toggle";
 import { PushReminderBanner } from "./push-reminder-banner";
 import { RealtimeRefresh } from "./realtime-refresh";
+import { useIosScrollHideNav } from "@/app/lib/use-ios-scroll-nav";
 import styles from "./admin-preview.module.css";
 
 const MemoAdminCartWorkspace = memo(AdminCartWorkspace);
@@ -148,6 +149,7 @@ export function AdminPreview(props: Props) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const navFrameRef = useRef<number | null>(null);
+  useIosScrollHideNav(`${active}-${mobileMenuOpen ? "open" : "closed"}`);
 
   // Only tick the 1-second live countdown when Beranda is visible so heavy tabs
   // (140 carts / 140+ users) never get re-rendered every second on mobile.

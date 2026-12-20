@@ -3,6 +3,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { LogoutButton } from "@/app/components/logout-button";
 import { ThemeToggle } from "@/app/components/theme-toggle";
+import { useIosScrollHideNav } from "@/app/lib/use-ios-scroll-nav";
 
 type MobileTab = "denah" | "info" | "riwayat" | "akun";
 const TAB_ORDER: MobileTab[] = ["denah", "info", "riwayat", "akun"];
@@ -40,6 +41,7 @@ export function MitraAppShell({
 }: Props) {
   const [tab, setTab] = useState<MobileTab>("denah");
   const activeTabIndex = Math.max(0, TAB_ORDER.indexOf(tab));
+  useIosScrollHideNav(tab);
 
   const handleTabChange = (next: MobileTab) => {
     setTab(next);

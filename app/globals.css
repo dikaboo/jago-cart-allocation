@@ -4256,6 +4256,22 @@ html[data-theme="dark"] .parking-dot-unavail {
       inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
       inset 0 -1px 0 rgba(20, 20, 22, 0.06);
     overflow: hidden;
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+    will-change: transform, opacity;
+    transition:
+      transform 400ms cubic-bezier(0.22, 1.12, 0.36, 1),
+      opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* WhatsApp / Safari iOS 26 smooth auto-hide while scrolling down */
+  html[data-platform="ios"][data-nav-hidden="1"] .mitra-bottom-nav {
+    transform: translate3d(0, calc(100% + 28px), 0) scale(0.92);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 220ms ease;
   }
 
   html[data-platform="ios"] .mitra-bottom-nav::before {
