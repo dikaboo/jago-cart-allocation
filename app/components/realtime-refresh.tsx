@@ -116,16 +116,26 @@ export function RealtimeRefresh({ includeUsers = false }: { includeUsers?: boole
     allocationChannel.on("broadcast", { event: "cycle_updated" }, syncCycleImmediately);
 
     // Lightweight safety net for browsers where a Realtime event is dropped.
-    // This only reads the current cycle metadata; the full dashboard refreshes
-    // only after that metadata actually changes.
+    // Realtime WebSocket delivers <1s updates; this fallback polls every 30–40s
+    // (with per-device jitter) and immediately on tab return, cutting idle
+    // Supabase REST queries across 140+ phones by ~85%.
     void checkCycleSnapshot();
+    const fallbackIntervalMs = 30_000 + Math.floor(Math.random() * 10_000);
     const fallbackTimer = window.setInterval(() => {
       void checkCycleSnapshot();
-    }, 5_000);
+    }, fallbackIntervalMs);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void checkCycleSnapshot();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       if (refreshTimeout !== null) window.clearTimeout(refreshTimeout);
       window.clearInterval(fallbackTimer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       void supabase.removeChannel(channel);
       void supabase.removeChannel(allocationChannel);
     };

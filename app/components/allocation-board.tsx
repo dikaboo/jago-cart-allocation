@@ -88,17 +88,12 @@ export function AllocationBoard({
     daily_start: string;
     daily_end: string;
   } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  const [windowNow, setWindowNow] = useState(() => Date.now());
   const [search, setSearch] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [viewMode, setViewMode] = useState<"map" | "grid">("map");
   const [toast, setToast] = useState<{ type: ToastType; title: string; message: string } | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     function handleAllocationCreated(event: Event) {
@@ -188,8 +183,31 @@ export function AllocationBoard({
     allocationPaused || effectiveStatus === "FINAL"
       ? false
       : effectiveWindowStart && effectiveWindowEnd
-        ? now >= Date.parse(effectiveWindowStart) && now < Date.parse(effectiveWindowEnd)
+        ? windowNow >= Date.parse(effectiveWindowStart) && windowNow < Date.parse(effectiveWindowEnd)
         : isWindowOpen;
+
+  // Boundary-only window watcher: checks every 1s in JS, but ONLY triggers a React
+  // re-render at the exact second the session opens or closes (0 idle re-renders/min).
+  useEffect(() => {
+    if (allocationPaused || effectiveStatus === "FINAL" || !effectiveWindowStart || !effectiveWindowEnd) {
+      return;
+    }
+    const startMs = Date.parse(effectiveWindowStart);
+    const endMs = Date.parse(effectiveWindowEnd);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return;
+
+    let lastOpen = Date.now() >= startMs && Date.now() < endMs;
+    const timer = window.setInterval(() => {
+      const currentMs = Date.now();
+      const nextOpen = currentMs >= startMs && currentMs < endMs;
+      if (nextOpen !== lastOpen) {
+        lastOpen = nextOpen;
+        setWindowNow(currentMs);
+      }
+    }, 1_000);
+
+    return () => window.clearInterval(timer);
+  }, [allocationPaused, effectiveStatus, effectiveWindowEnd, effectiveWindowStart]);
   const replacementOpen = replacementSession?.status === "OPEN";
   const isRegularNormalMode = role === "REGULAR" && !replacementOpen;
   const hasHomeCartLock = Boolean(isRegularNormalMode && homeCart);
